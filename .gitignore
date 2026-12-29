@@ -1,0 +1,12 @@
+.local/
+dist/
+*.db
+*.db-wal
+*.db-shm
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/app/libs/*.aar
+/bpmine.exe
+/bpmine
