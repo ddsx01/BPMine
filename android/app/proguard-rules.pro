@@ -1,0 +1,8 @@
+-keep class app.bpmine.android.GoBridge { *; }
+-keep class app.bpmine.android.BPMineApp { *; }
+-keep class app.bpmine.android.PlaybackService { *; }
+-keep class app.bpmine.android.LoginActivity { *; }
+-keep class app.bpmine.android.JsEngine { *; }
+-keep class app.bpmine.android.JsEngine$* { *; }
+-keep class org.gioui.** { *; }
+-dontwarn org.gioui.**
