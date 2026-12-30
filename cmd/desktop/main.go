@@ -36,7 +36,7 @@ func main() {
 		w := new(gioapp.Window)
 		w.Option(
 			gioapp.Title("BPMine"),
-			gioapp.Size(unit.Dp(1080), unit.Dp(720)),
+			gioapp.Size(unit.Dp(1280), unit.Dp(860)),
 		)
 		if err := ui.NewShell(core).Run(w); err != nil {
 			core.Logger.Error("window loop exited", "err", err)

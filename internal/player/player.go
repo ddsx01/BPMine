@@ -42,6 +42,7 @@ type Snapshot struct {
 	Position   time.Duration
 	Duration   time.Duration
 	Volume     float64
+	Speed      float64
 	Repeat     RepeatMode
 	ErrMessage string
 }
@@ -59,6 +60,7 @@ type Controller struct {
 	queue       []Track
 	index       int
 	repeat      RepeatMode
+	speed       float64
 	errMessage  string
 	sleepTimer  *time.Timer
 	nextSubID   int
@@ -75,6 +77,7 @@ func NewController(engine audio.Engine, database *db.DB, streamURL StreamURLFunc
 		streamURL:   streamURL,
 		index:       -1,
 		repeat:      RepeatQueue,
+		speed:       1.0,
 		subscribers: make(map[int]func(Snapshot)),
 		done:        make(chan struct{}),
 	}
@@ -153,6 +156,7 @@ func (c *Controller) Snapshot() Snapshot {
 		Position:   st.Position,
 		Duration:   st.Duration,
 		Volume:     st.Volume,
+		Speed:      c.speed,
 		Repeat:     c.repeat,
 		ErrMessage: c.errMessage,
 	}
@@ -240,6 +244,81 @@ func (c *Controller) SetVolume(v float64) error {
 	err := c.engine.SetVolume(v)
 	c.notify()
 	return err
+}
+
+// SetSpeed updates the desired playback speed multiplier [0.5..2.0].
+func (c *Controller) SetSpeed(speed float64) error {
+	if speed < 0.5 {
+		speed = 0.5
+	}
+	if speed > 2.0 {
+		speed = 2.0
+	}
+	c.mu.Lock()
+	c.speed = speed
+	c.mu.Unlock()
+	c.notify()
+	return nil
+}
+
+// MoveQueueItem moves the queue item at index from to index to, keeping the current index tracking the same track.
+func (c *Controller) MoveQueueItem(from, to int) {
+	c.mu.Lock()
+	if from < 0 || from >= len(c.queue) || to < 0 || to >= len(c.queue) || from == to {
+		c.mu.Unlock()
+		return
+	}
+	item := c.queue[from]
+	c.queue = append(c.queue[:from], c.queue[from+1:]...)
+	// Insert item at to
+	c.queue = append(c.queue[:to], append([]Track{item}, c.queue[to:]...)...)
+	// Update current index
+	if c.index == from {
+		c.index = to
+	} else if from < c.index && to >= c.index {
+		c.index--
+	} else if from > c.index && to <= c.index {
+		c.index++
+	}
+	c.mu.Unlock()
+	c.notify()
+}
+
+// InsertNext inserts track immediately after the currently playing track (or appends if empty).
+func (c *Controller) InsertNext(track Track) {
+	c.mu.Lock()
+	if len(c.queue) == 0 || c.index < 0 || c.index >= len(c.queue) {
+		c.queue = append(c.queue, track)
+		if c.index < 0 {
+			c.index = 0
+		}
+		c.mu.Unlock()
+		c.notify()
+		return
+	}
+	insertAt := c.index + 1
+	c.queue = append(c.queue[:insertAt], append([]Track{track}, c.queue[insertAt:]...)...)
+	c.mu.Unlock()
+	c.notify()
+}
+
+// RemoveFromQueue removes the item at idx from the queue and adjusts the current index.
+func (c *Controller) RemoveFromQueue(idx int) {
+	c.mu.Lock()
+	if idx < 0 || idx >= len(c.queue) {
+		c.mu.Unlock()
+		return
+	}
+	c.queue = append(c.queue[:idx], c.queue[idx+1:]...)
+	if len(c.queue) == 0 {
+		c.index = -1
+	} else if idx < c.index {
+		c.index--
+	} else if c.index >= len(c.queue) {
+		c.index = len(c.queue) - 1
+	}
+	c.mu.Unlock()
+	c.notify()
 }
 
 // SetRepeat updates the repeat mode.

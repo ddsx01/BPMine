@@ -20,7 +20,7 @@
         <activity
             android:name="org.gioui.GioActivity"
             android:exported="true"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:theme="@style/BPMineTheme"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -31,6 +31,7 @@
         <activity
             android:name=".LoginActivity"
             android:exported="false"
+            android:theme="@style/BPMineTheme"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
 
         <service

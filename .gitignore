@@ -1,4 +1,5 @@
 .local/
+.agents/
 dist/
 *.db
 *.db-wal
@@ -10,3 +11,4 @@ android/local.properties
 android/app/libs/*.aar
 /bpmine.exe
 /bpmine
+skills-lock.json
