@@ -2315,6 +2315,374 @@ class SearchHistoryCompanion extends UpdateCompanion<SearchHistoryData> {
   }
 }
 
+class $SubscribedArtistsTable extends SubscribedArtists
+    with TableInfo<$SubscribedArtistsTable, SubscribedArtist> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SubscribedArtistsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _subtitleMeta = const VerificationMeta(
+    'subtitle',
+  );
+  @override
+  late final GeneratedColumn<String> subtitle = GeneratedColumn<String>(
+    'subtitle',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _thumbnailUrlMeta = const VerificationMeta(
+    'thumbnailUrl',
+  );
+  @override
+  late final GeneratedColumn<String> thumbnailUrl = GeneratedColumn<String>(
+    'thumbnail_url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _subscribedAtMeta = const VerificationMeta(
+    'subscribedAt',
+  );
+  @override
+  late final GeneratedColumn<int> subscribedAt = GeneratedColumn<int>(
+    'subscribed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    subtitle,
+    thumbnailUrl,
+    subscribedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'subscribed_artists';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SubscribedArtist> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('subtitle')) {
+      context.handle(
+        _subtitleMeta,
+        subtitle.isAcceptableOrUnknown(data['subtitle']!, _subtitleMeta),
+      );
+    }
+    if (data.containsKey('thumbnail_url')) {
+      context.handle(
+        _thumbnailUrlMeta,
+        thumbnailUrl.isAcceptableOrUnknown(
+          data['thumbnail_url']!,
+          _thumbnailUrlMeta,
+        ),
+      );
+    }
+    if (data.containsKey('subscribed_at')) {
+      context.handle(
+        _subscribedAtMeta,
+        subscribedAt.isAcceptableOrUnknown(
+          data['subscribed_at']!,
+          _subscribedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_subscribedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SubscribedArtist map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SubscribedArtist(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      subtitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subtitle'],
+      )!,
+      thumbnailUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}thumbnail_url'],
+      )!,
+      subscribedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}subscribed_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SubscribedArtistsTable createAlias(String alias) {
+    return $SubscribedArtistsTable(attachedDatabase, alias);
+  }
+}
+
+class SubscribedArtist extends DataClass
+    implements Insertable<SubscribedArtist> {
+  final String id;
+  final String name;
+  final String subtitle;
+  final String thumbnailUrl;
+  final int subscribedAt;
+  const SubscribedArtist({
+    required this.id,
+    required this.name,
+    required this.subtitle,
+    required this.thumbnailUrl,
+    required this.subscribedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['subtitle'] = Variable<String>(subtitle);
+    map['thumbnail_url'] = Variable<String>(thumbnailUrl);
+    map['subscribed_at'] = Variable<int>(subscribedAt);
+    return map;
+  }
+
+  SubscribedArtistsCompanion toCompanion(bool nullToAbsent) {
+    return SubscribedArtistsCompanion(
+      id: Value(id),
+      name: Value(name),
+      subtitle: Value(subtitle),
+      thumbnailUrl: Value(thumbnailUrl),
+      subscribedAt: Value(subscribedAt),
+    );
+  }
+
+  factory SubscribedArtist.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SubscribedArtist(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      subtitle: serializer.fromJson<String>(json['subtitle']),
+      thumbnailUrl: serializer.fromJson<String>(json['thumbnailUrl']),
+      subscribedAt: serializer.fromJson<int>(json['subscribedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'subtitle': serializer.toJson<String>(subtitle),
+      'thumbnailUrl': serializer.toJson<String>(thumbnailUrl),
+      'subscribedAt': serializer.toJson<int>(subscribedAt),
+    };
+  }
+
+  SubscribedArtist copyWith({
+    String? id,
+    String? name,
+    String? subtitle,
+    String? thumbnailUrl,
+    int? subscribedAt,
+  }) => SubscribedArtist(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    subtitle: subtitle ?? this.subtitle,
+    thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
+    subscribedAt: subscribedAt ?? this.subscribedAt,
+  );
+  SubscribedArtist copyWithCompanion(SubscribedArtistsCompanion data) {
+    return SubscribedArtist(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      subtitle: data.subtitle.present ? data.subtitle.value : this.subtitle,
+      thumbnailUrl: data.thumbnailUrl.present
+          ? data.thumbnailUrl.value
+          : this.thumbnailUrl,
+      subscribedAt: data.subscribedAt.present
+          ? data.subscribedAt.value
+          : this.subscribedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SubscribedArtist(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('subtitle: $subtitle, ')
+          ..write('thumbnailUrl: $thumbnailUrl, ')
+          ..write('subscribedAt: $subscribedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, name, subtitle, thumbnailUrl, subscribedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SubscribedArtist &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.subtitle == this.subtitle &&
+          other.thumbnailUrl == this.thumbnailUrl &&
+          other.subscribedAt == this.subscribedAt);
+}
+
+class SubscribedArtistsCompanion extends UpdateCompanion<SubscribedArtist> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> subtitle;
+  final Value<String> thumbnailUrl;
+  final Value<int> subscribedAt;
+  final Value<int> rowid;
+  const SubscribedArtistsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.subtitle = const Value.absent(),
+    this.thumbnailUrl = const Value.absent(),
+    this.subscribedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SubscribedArtistsCompanion.insert({
+    required String id,
+    required String name,
+    this.subtitle = const Value.absent(),
+    this.thumbnailUrl = const Value.absent(),
+    required int subscribedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       subscribedAt = Value(subscribedAt);
+  static Insertable<SubscribedArtist> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? subtitle,
+    Expression<String>? thumbnailUrl,
+    Expression<int>? subscribedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (subtitle != null) 'subtitle': subtitle,
+      if (thumbnailUrl != null) 'thumbnail_url': thumbnailUrl,
+      if (subscribedAt != null) 'subscribed_at': subscribedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SubscribedArtistsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? subtitle,
+    Value<String>? thumbnailUrl,
+    Value<int>? subscribedAt,
+    Value<int>? rowid,
+  }) {
+    return SubscribedArtistsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      subtitle: subtitle ?? this.subtitle,
+      thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
+      subscribedAt: subscribedAt ?? this.subscribedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (subtitle.present) {
+      map['subtitle'] = Variable<String>(subtitle.value);
+    }
+    if (thumbnailUrl.present) {
+      map['thumbnail_url'] = Variable<String>(thumbnailUrl.value);
+    }
+    if (subscribedAt.present) {
+      map['subscribed_at'] = Variable<int>(subscribedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SubscribedArtistsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('subtitle: $subtitle, ')
+          ..write('thumbnailUrl: $thumbnailUrl, ')
+          ..write('subscribedAt: $subscribedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2324,6 +2692,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AudioFormatsTable audioFormats = $AudioFormatsTable(this);
   late final $QueueItemsTable queueItems = $QueueItemsTable(this);
   late final $SearchHistoryTable searchHistory = $SearchHistoryTable(this);
+  late final $SubscribedArtistsTable subscribedArtists =
+      $SubscribedArtistsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2335,6 +2705,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     audioFormats,
     queueItems,
     searchHistory,
+    subscribedArtists,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -4464,6 +4835,232 @@ typedef $$SearchHistoryTableProcessedTableManager =
       SearchHistoryData,
       PrefetchHooks Function()
     >;
+typedef $$SubscribedArtistsTableCreateCompanionBuilder =
+    SubscribedArtistsCompanion Function({
+      required String id,
+      required String name,
+      Value<String> subtitle,
+      Value<String> thumbnailUrl,
+      required int subscribedAt,
+      Value<int> rowid,
+    });
+typedef $$SubscribedArtistsTableUpdateCompanionBuilder =
+    SubscribedArtistsCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> subtitle,
+      Value<String> thumbnailUrl,
+      Value<int> subscribedAt,
+      Value<int> rowid,
+    });
+
+class $$SubscribedArtistsTableFilterComposer
+    extends Composer<_$AppDatabase, $SubscribedArtistsTable> {
+  $$SubscribedArtistsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subtitle => $composableBuilder(
+    column: $table.subtitle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get thumbnailUrl => $composableBuilder(
+    column: $table.thumbnailUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get subscribedAt => $composableBuilder(
+    column: $table.subscribedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SubscribedArtistsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SubscribedArtistsTable> {
+  $$SubscribedArtistsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get subtitle => $composableBuilder(
+    column: $table.subtitle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get thumbnailUrl => $composableBuilder(
+    column: $table.thumbnailUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get subscribedAt => $composableBuilder(
+    column: $table.subscribedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SubscribedArtistsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SubscribedArtistsTable> {
+  $$SubscribedArtistsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get subtitle =>
+      $composableBuilder(column: $table.subtitle, builder: (column) => column);
+
+  GeneratedColumn<String> get thumbnailUrl => $composableBuilder(
+    column: $table.thumbnailUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get subscribedAt => $composableBuilder(
+    column: $table.subscribedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$SubscribedArtistsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SubscribedArtistsTable,
+          SubscribedArtist,
+          $$SubscribedArtistsTableFilterComposer,
+          $$SubscribedArtistsTableOrderingComposer,
+          $$SubscribedArtistsTableAnnotationComposer,
+          $$SubscribedArtistsTableCreateCompanionBuilder,
+          $$SubscribedArtistsTableUpdateCompanionBuilder,
+          (
+            SubscribedArtist,
+            BaseReferences<
+              _$AppDatabase,
+              $SubscribedArtistsTable,
+              SubscribedArtist
+            >,
+          ),
+          SubscribedArtist,
+          PrefetchHooks Function()
+        > {
+  $$SubscribedArtistsTableTableManager(
+    _$AppDatabase db,
+    $SubscribedArtistsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SubscribedArtistsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SubscribedArtistsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SubscribedArtistsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> subtitle = const Value.absent(),
+                Value<String> thumbnailUrl = const Value.absent(),
+                Value<int> subscribedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SubscribedArtistsCompanion(
+                id: id,
+                name: name,
+                subtitle: subtitle,
+                thumbnailUrl: thumbnailUrl,
+                subscribedAt: subscribedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String> subtitle = const Value.absent(),
+                Value<String> thumbnailUrl = const Value.absent(),
+                required int subscribedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => SubscribedArtistsCompanion.insert(
+                id: id,
+                name: name,
+                subtitle: subtitle,
+                thumbnailUrl: thumbnailUrl,
+                subscribedAt: subscribedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SubscribedArtistsTable, SubscribedArtist>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SubscribedArtistsTable,
+                    SubscribedArtist
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SubscribedArtistsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SubscribedArtistsTable,
+      SubscribedArtist,
+      $$SubscribedArtistsTableFilterComposer,
+      $$SubscribedArtistsTableOrderingComposer,
+      $$SubscribedArtistsTableAnnotationComposer,
+      $$SubscribedArtistsTableCreateCompanionBuilder,
+      $$SubscribedArtistsTableUpdateCompanionBuilder,
+      (
+        SubscribedArtist,
+        BaseReferences<
+          _$AppDatabase,
+          $SubscribedArtistsTable,
+          SubscribedArtist
+        >,
+      ),
+      SubscribedArtist,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4480,4 +5077,6 @@ class $AppDatabaseManager {
       $$QueueItemsTableTableManager(_db, _db.queueItems);
   $$SearchHistoryTableTableManager get searchHistory =>
       $$SearchHistoryTableTableManager(_db, _db.searchHistory);
+  $$SubscribedArtistsTableTableManager get subscribedArtists =>
+      $$SubscribedArtistsTableTableManager(_db, _db.subscribedArtists);
 }
