@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import '../../core/backup_service.dart';
 import '../../core/config_store.dart';
 import '../../core/db/app_database.dart';
+import '../../core/l10n/app_strings.dart';
 import '../../core/log_buffer.dart';
 import '../../data/innertube/innertube_client.dart';
 import '../../data/stream/stream_resolver.dart';
@@ -132,9 +133,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _scanning = true);
     try {
       await widget.onScanFolder(folder.trim());
-      widget.toast.show('Сканирование завершено: ${p.basename(folder)}');
+      widget.toast.show(
+        tr('Scan complete: ${p.basename(folder)}', 'Сканирование завершено: ${p.basename(folder)}'),
+      );
     } catch (e) {
-      widget.toast.show('Ошибка: $e', isError: true);
+      widget.toast.show(tr('Error: $e', 'Ошибка: $e'), isError: true);
     } finally {
       if (mounted) setState(() => _scanning = false);
     }
@@ -152,35 +155,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
       sw.stop();
       if (!mounted) return;
       setState(() {
-        _netStatus = 'OK · ${sw.elapsedMilliseconds} мс';
+        _netStatus = 'OK · ${sw.elapsedMilliseconds} ${tr("ms", "мс")}';
         _testingNet = false;
       });
     } catch (e) {
       sw.stop();
       if (!mounted) return;
       setState(() {
-        _netStatus = 'Ошибка: $e';
+        _netStatus = tr('Error: $e', 'Ошибка: $e');
         _testingNet = false;
       });
     }
   }
 
   String _sleepBadgeText() {
-    if (widget.player.sleepAfterTrack) return '⏱ ТРЕК';
+    if (widget.player.sleepAfterTrack) return tr('⏱ TRACK', '⏱ ТРЕК');
     final rem = widget.player.sleepRemaining;
     if (rem != null) return '⏱ ${formatDuration(rem)}';
     return widget.player.state.eqPresetName;
   }
 
   String _viewTitle() => switch (_view) {
-        _SettingsView.menu => 'Настройки',
-        _SettingsView.sync => 'Синхронизация в сети',
-        _SettingsView.playback => 'Звук и плеер',
-        _SettingsView.account => 'Аккаунт и сеть',
-        _SettingsView.appearance => 'Вид и интерфейс',
-        _SettingsView.storage => 'Хранилище и бэкап',
-        _SettingsView.logs => 'Логи и диагностика',
-        _SettingsView.about => 'Управление и о BPMine',
+        _SettingsView.menu => tr('Settings', 'Настройки'),
+        _SettingsView.sync => tr('LAN Sync', 'Синхронизация в сети'),
+        _SettingsView.playback => tr('Audio & player', 'Звук и плеер'),
+        _SettingsView.account => tr('Account & network', 'Аккаунт и сеть'),
+        _SettingsView.appearance => tr('Appearance', 'Вид и интерфейс'),
+        _SettingsView.storage => tr('Storage & backup', 'Хранилище и бэкап'),
+        _SettingsView.logs => tr('Logs & diagnostics', 'Логи и диагностика'),
+        _SettingsView.about => tr('Controls & about', 'Управление и о BPMine'),
       };
 
   @override
@@ -224,7 +227,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 color: colors.primary.withValues(alpha: 0.7),
                                 width: 1,
                               ),
-                              tooltip: 'Назад',
+                              tooltip: tr('Back', 'Назад'),
                               onTap: () => setState(() => _view = _SettingsView.menu),
                               child: Icon(Icons.arrow_back, size: 18, color: colors.onSurface),
                             ),
@@ -247,7 +250,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ),
                                 if (isRoot)
                                   Text(
-                                    'BPMine · ${cfg.isDark ? "Тёмная" : "Светлая"} · ${widget.isAuthenticated ? "YouTube Music" : "Гость"}',
+                                    'BPMine · ${cfg.isDark ? tr("Dark", "Тёмная") : tr("Light", "Светлая")} · ${widget.isAuthenticated ? "YouTube Music" : tr("Guest", "Гость")}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: monoStyle(fontSize: 10, color: colors.onSurfaceVariant),
@@ -260,7 +263,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               visualDensity: VisualDensity.compact,
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-                              tooltip: cfg.isDark ? 'Светлая тема' : 'Тёмная тема',
+                              tooltip: cfg.isDark
+                                  ? tr('Light theme', 'Светлая тема')
+                                  : tr('Dark theme', 'Тёмная тема'),
                               icon: MetroIconSwap(
                                 icon: cfg.isDark
                                     ? Icons.dark_mode_outlined
@@ -274,7 +279,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               visualDensity: VisualDensity.compact,
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-                              tooltip: 'Автоакцент',
+                              tooltip: tr('Dynamic accent', 'Автоакцент'),
                               icon: Icon(
                                 Icons.auto_awesome_outlined,
                                 size: 19,
@@ -289,8 +294,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                               tooltip: widget.player.hasSleepTimer
-                                  ? 'Снять таймер сна'
-                                  : 'Таймер сна: 30 мин',
+                                  ? tr('Cancel sleep timer', 'Снять таймер сна')
+                                  : tr('Sleep timer: 30 min', 'Таймер сна: 30 мин'),
                               icon: Icon(
                                 Icons.bedtime_outlined,
                                 size: 19,
@@ -301,10 +306,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               onPressed: () {
                                 if (widget.player.hasSleepTimer) {
                                   widget.player.cancelSleepTimer();
-                                  widget.toast.show('Таймер сна снят');
+                                  widget.toast.show(tr('Sleep timer cancelled', 'Таймер сна снят'));
                                 } else {
                                   widget.player.setSleepTimer(const Duration(minutes: 30));
-                                  widget.toast.show('Таймер сна: 30 мин');
+                                  widget.toast.show(tr('Sleep timer: 30 min', 'Таймер сна: 30 мин'));
                                 }
                               },
                             ),
@@ -313,8 +318,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                               tooltip: _cacheBytes == null
-                                  ? 'Очистить кэш'
-                                  : 'Очистить кэш (${formatBytes(_cacheBytes!)})',
+                                  ? tr('Clear cache', 'Очистить кэш')
+                                  : '${tr("Clear cache", "Очистить кэш")} (${formatBytes(_cacheBytes!)})',
                               icon: Icon(
                                 Icons.cleaning_services_outlined,
                                 size: 19,
@@ -323,7 +328,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               onPressed: () async {
                                 await widget.onClearCache();
                                 await _refreshCacheSize();
-                                widget.toast.show('Кэш очищен');
+                                widget.toast.show(tr('Cache cleared', 'Кэш очищен'));
                               },
                             ),
                           ],
@@ -380,10 +385,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final peers = widget.lanSync.peers;
     final syncOn = widget.lanSync.isRunning;
     final syncSubtitle = !syncOn
-        ? 'Выключена · нажмите для настройки'
+        ? tr('Off · tap to configure', 'Выключена · нажмите для настройки')
         : peers.isEmpty
-            ? 'Активна · поиск устройств в сети…'
-            : 'В сети: ${pluralRu(peers.length, "устройство", "устройства", "устройств")}';
+            ? tr('Active · searching devices…', 'Активна · поиск устройств в сети…')
+            : '${tr("Online", "В сети")}: ${pluralCount(peers.length, enOne: "device", enMany: "devices", ruOne: "устройство", ruFew: "устройства", ruMany: "устройств")}';
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 20),
@@ -410,7 +415,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Синхронизация',
+                      tr('Sync', 'Синхронизация'),
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w400,
@@ -429,7 +434,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(width: 8),
               Tooltip(
-                message: syncOn ? 'Синхронизация включена' : 'Синхронизация выключена',
+                message: syncOn
+                    ? tr('Sync is enabled', 'Синхронизация включена')
+                    : tr('Sync is off', 'Синхронизация выключена'),
                 child: Icon(
                   syncOn ? Icons.wifi_tethering : Icons.wifi_tethering_off,
                   size: 18,
@@ -455,8 +462,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: _settingsBlock(
                 colors: colors,
                 icon: Icons.tune,
-                title: 'Звук и плеер',
-                description: 'Таймер сна, EQ, волна',
+                title: tr('Audio & player', 'Звук и плеер'),
+                description: tr('Sleep timer, EQ, wave', 'Таймер сна, EQ, волна'),
                 badge: _sleepBadgeText(),
                 badgeColor:
                     widget.player.hasSleepTimer ? colors.primary : colors.onSurfaceVariant,
@@ -468,8 +475,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: _settingsBlock(
                 colors: colors,
                 icon: Icons.person_outline,
-                title: 'Аккаунт и сеть',
-                description: 'YouTube Music, прокси, cookies',
+                title: tr('Account & network', 'Аккаунт и сеть'),
+                description: tr('YouTube Music, proxy, cookies', 'YouTube Music, прокси, cookies'),
                 badge: '',
                 badgeIcon: widget.isAuthenticated
                     ? Icons.cloud_done_outlined
@@ -483,9 +490,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: _settingsBlock(
                 colors: colors,
                 icon: Icons.palette_outlined,
-                title: 'Вид и интерфейс',
-                description: 'Тема, цвета, анимации',
-                badge: '',
+                title: tr('Appearance', 'Вид и интерфейс'),
+                description: tr(
+                  'Theme, language, colors, animations',
+                  'Тема, язык, цвета, анимации',
+                ),
+                badge: cfg.locale.toUpperCase(),
                 badgeIcon: cfg.isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
                 swatch: colors.primary,
                 onTap: () => setState(() => _view = _SettingsView.appearance),
@@ -496,8 +506,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: _settingsBlock(
                 colors: colors,
                 icon: Icons.storage_outlined,
-                title: 'Хранилище и бэкап',
-                description: 'Кэш, папки, JSON-бэкап',
+                title: tr('Storage & backup', 'Хранилище и бэкап'),
+                description: tr('Cache, folders, JSON backup', 'Кэш, папки, JSON-бэкап'),
                 badge: _cacheBytes == null ? '…' : formatBytes(_cacheBytes!),
                 onTap: () => setState(() => _view = _SettingsView.storage),
               ),
@@ -507,8 +517,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: _settingsBlock(
                 colors: colors,
                 icon: Icons.terminal,
-                title: 'Логи и диагностика',
-                description: 'События, фильтры, статус',
+                title: tr('Logs & diagnostics', 'Логи и диагностика'),
+                description: tr('Events, filters, status', 'События, фильтры, статус'),
                 badge: errCount > 0 ? '$logCount · $errCount ERR' : '$logCount',
                 badgeColor: errCount > 0 ? colors.danger : colors.onSurfaceVariant,
                 onTap: () => setState(() => _view = _SettingsView.logs),
@@ -519,8 +529,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: _settingsBlock(
                 colors: colors,
                 icon: Icons.keyboard_outlined,
-                title: 'Управление и о BPMine',
-                description: 'Клавиши, жесты, статистика',
+                title: tr('Controls & about', 'Управление и о BPMine'),
+                description: tr('Shortcuts, gestures, stats', 'Клавиши, жесты, статистика'),
                 badge: 'v1.0',
                 onTap: () => setState(() => _view = _SettingsView.about),
               ),
@@ -697,7 +707,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 20),
       children: [
-        _sectionLabel(colors, 'ТАЙМЕР СНА'),
+        _sectionLabel(colors, tr('SLEEP TIMER', 'ТАЙМЕР СНА')),
         const SizedBox(height: kGutterXs),
         Container(
           padding: const EdgeInsets.all(kGutterMd),
@@ -715,10 +725,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Expanded(
                     child: Text(
                       widget.player.sleepAfterTrack
-                          ? 'Остановка в конце текущего трека'
+                          ? tr('Stop at end of current track', 'Остановка в конце текущего трека')
                           : rem != null
-                              ? 'Осталось: ${formatDuration(rem)}'
-                              : 'Таймер выключен',
+                              ? '${tr("Remaining", "Осталось")}: ${formatDuration(rem)}'
+                              : tr('Timer off', 'Таймер выключен'),
                       style: monoStyle(
                         fontSize: 12,
                         color: widget.player.hasSleepTimer ? colors.primary : colors.onSurface,
@@ -734,27 +744,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   _chipOption(
                     colors: colors,
-                    label: 'Выкл',
+                    label: tr('Off', 'Выкл'),
                     active: !widget.player.hasSleepTimer,
                     onTap: widget.player.cancelSleepTimer,
                   ),
                   for (final mins in const [15, 30, 45, 60])
                     _chipOption(
                       colors: colors,
-                      label: '$mins мин',
+                      label: '$mins ${tr("min", "мин")}',
                       active: false,
                       onTap: () {
                         widget.player.setSleepTimer(Duration(minutes: mins));
-                        widget.toast.show('Таймер сна: $mins мин');
+                        widget.toast.show(
+                        tr('Sleep timer: $mins min', 'Таймер сна: $mins мин'),
+                      );
                       },
                     ),
                   _chipOption(
                     colors: colors,
-                    label: 'Конец трека',
+                    label: tr('End of track', 'Конец трека'),
                     active: widget.player.sleepAfterTrack,
                     onTap: () {
                       widget.player.setSleepAfterTrack();
-                      widget.toast.show('Остановка после текущего трека');
+                      widget.toast.show(
+                      tr(
+                        'Playback will stop after this track',
+                        'Остановка после текущего трека',
+                      ),
+                    );
                     },
                   ),
                 ],
@@ -763,7 +780,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const SizedBox(height: kGutterMd),
-        _sectionLabel(colors, 'ЭКВАЛАЙЗЕР И ГРОМКОСТЬ'),
+        _sectionLabel(colors, tr('EQUALIZER & VOLUME', 'ЭКВАЛАЙЗЕР И ГРОМКОСТЬ')),
         const SizedBox(height: kGutterXs),
         Container(
           padding: const EdgeInsets.all(kGutterMd),
@@ -791,19 +808,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
               MetroSlider(
                 colors: colors,
                 icon: Icons.graphic_eq,
-                tooltip: 'Преамп',
+                tooltip: tr('Preamp', 'Преамп'),
                 value: st.preampDb,
                 min: -6.0,
                 max: 6.0,
                 step: 0.5,
                 defaultValue: 0.0,
-                label: '${st.preampDb >= 0 ? "+" : ""}${st.preampDb.toStringAsFixed(1)}дБ',
+                label: '${st.preampDb >= 0 ? "+" : ""}${st.preampDb.toStringAsFixed(1)} ${tr("dB", "дБ")}',
                 onChanged: widget.player.setPreampDb,
               ),
               MetroSlider(
                 colors: colors,
                 icon: Icons.speed,
-                tooltip: 'Скорость',
+                tooltip: tr('Speed', 'Скорость'),
                 value: st.speed,
                 min: 0.5,
                 max: 2.0,
@@ -834,7 +851,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Icon(Icons.equalizer, size: 16, color: colors.onPrimary),
                         const SizedBox(width: 6),
                         Text(
-                          'Открыть эквалайзер',
+                          tr('Open equalizer', 'Открыть эквалайзер'),
                           style: TextStyle(fontSize: 12, color: colors.onPrimary),
                         ),
                       ],
@@ -849,7 +866,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       onTap: () async {
                         await widget.player.clearAllTrackEq();
-                        widget.toast.show('Индивидуальные EQ сброшены');
+                        widget.toast.show(
+                          tr('Track EQs cleared', 'Индивидуальные EQ сброшены'),
+                        );
                       },
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -857,7 +876,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           Icon(Icons.restart_alt, size: 16, color: colors.danger),
                           const SizedBox(width: 6),
                           Text(
-                            'Сбросить EQ треков (${cfg.trackEq.length})',
+                            '${tr("Reset track EQs", "Сбросить EQ треков")} (${cfg.trackEq.length})',
                             style: TextStyle(fontSize: 12, color: colors.danger),
                           ),
                         ],
@@ -869,7 +888,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const SizedBox(height: kGutterMd),
-        _sectionLabel(colors, 'ВОСПРОИЗВЕДЕНИЕ'),
+        _sectionLabel(colors, tr('PLAYBACK', 'ВОСПРОИЗВЕДЕНИЕ')),
         const SizedBox(height: kGutterXs),
         Container(
           padding: const EdgeInsets.all(kGutterMd),
@@ -886,16 +905,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Качество / сеть',
+                      tr('Quality / network', 'Качество / сеть'),
                       style: TextStyle(fontSize: 13, color: colors.onSurface),
                     ),
                   ),
-                  for (final opt in const [
-                    ('auto', Icons.auto_mode, 'Авто (адаптивно по сети)'),
-                    ('low', Icons.signal_cellular_alt_1_bar, 'Экономия (~56 кбит/с)'),
-                    ('medium', Icons.signal_cellular_alt_2_bar, 'Среднее (~85 кбит/с)'),
-                    ('high', Icons.signal_cellular_alt, 'Высокое (~145 кбит/с)'),
-                    ('max', Icons.high_quality_outlined, 'Максимум (до 256+ кбит/с)'),
+                  for (final opt in [
+                    ('auto', Icons.auto_mode, tr('Auto (network adaptive)', 'Авто (адаптивно по сети)')),
+                    ('low', Icons.signal_cellular_alt_1_bar, tr('Data Saver (~56 kbps)', 'Экономия (~56 кбит/с)')),
+                    ('medium', Icons.signal_cellular_alt_2_bar, tr('Medium (~85 kbps)', 'Среднее (~85 кбит/с)')),
+                    ('high', Icons.signal_cellular_alt, tr('High (~145 kbps)', 'Высокое (~145 кбит/с)')),
+                    ('max', Icons.high_quality_outlined, tr('Max (up to 256+ kbps)', 'Максимум (до 256+ кбит/с)')),
                   ]) ...[
                     const SizedBox(width: 4),
                     MetroTile(
@@ -911,7 +930,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onTap: () async {
                         await widget.configStore.update((c) => c.copyWith(audioQuality: opt.$1));
                         widget.player.cacheServer.resolver.clearCache();
-                        widget.toast.show('Качество: ${opt.$3}');
+                        widget.toast.show('${tr("Quality", "Качество")}: ${opt.$3}');
                       },
                       child: Center(
                         child: Icon(
@@ -956,7 +975,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Expanded(
                           child: Text(
                             isAuto
-                                ? 'Авто → ${activeTier.detailRu}'
+                                ? '${tr("Auto", "Авто")} → ${activeTier.detail}'
                                 : activeTier.detailRu,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -966,7 +985,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         if (isAuto) ...[
                           if (cache.recentStalls > 0) ...[
                             Tooltip(
-                              message: 'Обнаружены задержки сети (${cache.recentStalls})',
+                              message: tr(
+                                  'Network stalls detected (${cache.recentStalls})',
+                                  'Обнаружены задержки сети (${cache.recentStalls})',
+                                ),
                               child: const Icon(
                                 Icons.warning_amber,
                                 size: 13,
@@ -978,7 +1000,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           Text(
                             cache.hasNetworkSample
                                 ? cache.formattedThroughput
-                                : 'Оценка сети…',
+                                : tr('Measuring network…', 'Оценка сети…'),
                             style: monoStyle(
                               fontSize: 10,
                               color: colors.onSurfaceVariant,
@@ -997,8 +1019,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _toggleRow(
           colors: colors,
           icon: Icons.fast_forward_outlined,
-          title: 'Предзагрузка следующего трека',
-          subtitle: 'Кэшировать начало следующего трека заранее',
+          title: tr('Prefetch next track', 'Предзагрузка следующего трека'),
+          subtitle: tr(
+            'Cache the start of the next track ahead',
+            'Кэшировать начало следующего трека заранее',
+          ),
           value: cfg.prefetchNextTrack,
           onTap: () => widget.configStore
               .update((c) => c.copyWith(prefetchNextTrack: !cfg.prefetchNextTrack)),
@@ -1007,8 +1032,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _toggleRow(
           colors: colors,
           icon: Icons.waves,
-          title: 'Автопродолжение Волны',
-          subtitle: 'Подгружать похожие треки в конце очереди',
+          title: tr('Auto-continue Wave', 'Автопродолжение Волны'),
+          subtitle: tr(
+            'Load similar tracks at the end of queue',
+            'Подгружать похожие треки в конце очереди',
+          ),
           value: cfg.autoRadio,
           onTap: () => widget.configStore.update((c) => c.copyWith(autoRadio: !c.autoRadio)),
         ),
@@ -1016,8 +1044,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _toggleRow(
           colors: colors,
           icon: Icons.restore,
-          title: 'Восстанавливать очередь',
-          subtitle: 'Возвращать последнюю очередь при запуске',
+          title: tr('Restore queue', 'Восстанавливать очередь'),
+          subtitle: tr(
+            'Restore your last queue on startup',
+            'Возвращать последнюю очередь при запуске',
+          ),
           value: cfg.restoreQueueOnStart,
           onTap: () => widget.configStore
               .update((c) => c.copyWith(restoreQueueOnStart: !c.restoreQueueOnStart)),
@@ -1035,7 +1066,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Шаг перемотки',
+                  tr('Seek step', 'Шаг перемотки'),
                   style: TextStyle(fontSize: 14, color: colors.onSurface),
                 ),
               ),
@@ -1045,7 +1076,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   for (final sec in const [5, 10, 15, 30])
                     _chipOption(
                       colors: colors,
-                      label: '$secс',
+                      label: '$sec${tr("s", "с")}',
                       active: cfg.seekStepSeconds == sec,
                       onTap: () =>
                           widget.configStore.update((c) => c.copyWith(seekStepSeconds: sec)),
@@ -1087,7 +1118,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          widget.isAuthenticated ? 'YouTube Music подключён' : 'Гостевой режим',
+                          widget.isAuthenticated
+                              ? tr('YouTube Music connected', 'YouTube Music подключён')
+                              : tr('Guest mode', 'Гостевой режим'),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
@@ -1097,8 +1130,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         const SizedBox(height: 2),
                         Text(
                           widget.isAuthenticated
-                              ? 'Синхронизация подписок и обход ограничений активны'
-                              : 'Войдите для стабильного воспроизведения и синхронизации',
+                              ? tr(
+                                'Subscription sync and restriction bypass active',
+                                'Синхронизация подписок и обход ограничений активны',
+                              )
+                              : tr(
+                                'Sign in for reliable playback and sync',
+                                'Войдите для стабильного воспроизведения и синхронизации',
+                              ),
                           style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
                         ),
                       ],
@@ -1127,7 +1166,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          widget.isAuthenticated ? 'Обновить сессию' : 'Войти',
+                          widget.isAuthenticated
+                              ? tr('Refresh session', 'Обновить сессию')
+                              : tr('Sign in', 'Войти'),
                           style: TextStyle(fontSize: 12, color: colors.onPrimary),
                         ),
                       ],
@@ -1146,7 +1187,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Icon(Icons.network_check, size: 16, color: colors.primary),
                         const SizedBox(width: 6),
                         Text(
-                          _testingNet ? 'Проверка…' : 'Тест сети',
+                          _testingNet ? tr('Checking…', 'Проверка…') : tr('Test network', 'Тест сети'),
                           style: TextStyle(fontSize: 12, color: colors.onSurface),
                         ),
                       ],
@@ -1165,7 +1206,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         children: [
                           Icon(Icons.logout, size: 16, color: colors.danger),
                           const SizedBox(width: 6),
-                          Text('Выйти', style: TextStyle(fontSize: 12, color: colors.danger)),
+                          Text(tr('Sign out', 'Выйти'), style: TextStyle(fontSize: 12, color: colors.danger)),
                         ],
                       ),
                     ),
@@ -1185,7 +1226,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const SizedBox(height: kGutterMd),
-        _sectionLabel(colors, 'СЕТЬ И COOKIES'),
+        _sectionLabel(colors, tr('NETWORK & COOKIES', 'СЕТЬ И COOKIES')),
         const SizedBox(height: kGutterXs),
         Container(
           decoration: BoxDecoration(
@@ -1200,7 +1241,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 controller: _proxyCtrl,
                 style: TextStyle(color: colors.onSurface, fontSize: 14),
                 decoration: InputDecoration(
-                  labelText: 'Прокси-сервер',
+                  labelText: tr('Proxy server', 'Прокси-сервер'),
                   hintText: 'http://host:port',
                   hintStyle: TextStyle(color: colors.onSurfaceVariant),
                   prefixIcon: Icon(Icons.vpn_key_outlined, size: 18, color: colors.onSurfaceVariant),
@@ -1212,7 +1253,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 controller: _cookiesCtrl,
                 style: TextStyle(color: colors.onSurface, fontSize: 14),
                 decoration: InputDecoration(
-                  labelText: 'Путь к cookies.txt',
+                  labelText: tr('Path to cookies.txt', 'Путь к cookies.txt'),
                   hintText: 'C:\\path\\to\\cookies.txt',
                   hintStyle: TextStyle(color: colors.onSurfaceVariant),
                   prefixIcon: Icon(Icons.cookie_outlined, size: 18, color: colors.onSurfaceVariant),
@@ -1234,7 +1275,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _cookiesCtrl.clear();
                     },
                     child: Center(
-                      child: Text('Очистить', style: TextStyle(fontSize: 12, color: colors.onSurface)),
+                      child: Text(tr('Clear', 'Очистить'), style: TextStyle(fontSize: 12, color: colors.onSurface)),
                     ),
                   ),
                   const SizedBox(width: kGutterXs),
@@ -1248,14 +1289,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         _proxyCtrl.text.trim(),
                         _cookiesCtrl.text.trim(),
                       );
-                      widget.toast.show('Сохранено');
+                      widget.toast.show(tr('Saved', 'Сохранено'));
                     },
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(Icons.check, size: 16, color: colors.onPrimary),
                         const SizedBox(width: 6),
-                        Text('Сохранить', style: TextStyle(fontSize: 12, color: colors.onPrimary)),
+                        Text(tr('Save', 'Сохранить'), style: TextStyle(fontSize: 12, color: colors.onPrimary)),
                       ],
                     ),
                   ),
@@ -1321,7 +1362,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  dark ? 'Тёмная' : 'Светлая',
+                  dark ? tr('Dark', 'Тёмная') : tr('Light', 'Светлая'),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
@@ -1341,7 +1382,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 20),
       children: [
-        _sectionLabel(colors, 'ТЕМА'),
+        _sectionLabel(colors, tr('LANGUAGE', 'ЯЗЫК')),
+        const SizedBox(height: kGutterXs),
+        Row(
+          children: [
+            for (final loc in AppLocale.values) ...[
+              if (loc != AppLocale.values.first) const SizedBox(width: kGutterSm),
+              Expanded(
+                child: MetroTile(
+                  height: 48,
+                  color: cfg.locale == loc.code ? colors.primary : colors.surfaceVariant,
+                  hoverColor:
+                      cfg.locale == loc.code ? colors.primary : colors.surfaceHover,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  onTap: () async {
+                    await widget.configStore.update((c) => c.copyWith(locale: loc.code));
+                    widget.toast.show(
+                      loc == AppLocale.ru ? 'Язык: Русский' : 'Language: English',
+                    );
+                  },
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        loc.nativeName,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: cfg.locale == loc.code
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                          color: cfg.locale == loc.code
+                              ? colors.onPrimary
+                              : colors.onSurface,
+                        ),
+                      ),
+                      if (cfg.locale == loc.code)
+                        Icon(Icons.check, size: 18, color: colors.onPrimary),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: kGutterMd),
+        _sectionLabel(colors, tr('THEME', 'ТЕМА')),
         const SizedBox(height: kGutterXs),
         Row(
           children: [
@@ -1365,13 +1450,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
         const SizedBox(height: kGutterMd),
-        _sectionLabel(colors, 'АКЦЕНТНЫЙ ЦВЕТ'),
+        _sectionLabel(colors, tr('ACCENT COLOR', 'АКЦЕНТНЫЙ ЦВЕТ')),
         const SizedBox(height: kGutterXs),
         _toggleRow(
           colors: colors,
           icon: Icons.auto_awesome_outlined,
-          title: 'Автоакцент из обложки',
-          subtitle: 'Подстраивать цвет интерфейса под текущий трек',
+          title: tr('Dynamic accent from cover art', 'Автоакцент из обложки'),
+          subtitle: tr(
+            'Match interface color to the current track',
+            'Подстраивать цвет интерфейса под текущий трек',
+          ),
           value: cfg.useDynamicAccent,
           onTap: widget.onToggleDynamicAccent,
         ),
@@ -1401,13 +1489,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           }),
         ),
         const SizedBox(height: kGutterMd),
-        _sectionLabel(colors, 'ЭФФЕКТЫ'),
+        _sectionLabel(colors, tr('EFFECTS', 'ЭФФЕКТЫ')),
         const SizedBox(height: kGutterXs),
         _toggleRow(
           colors: colors,
           icon: Icons.animation,
-          title: 'Анимации интерфейса',
-          subtitle: 'Плавные переходы, волны и отклик плиток',
+          title: tr('Interface animations', 'Анимации интерфейса'),
+          subtitle: tr(
+            'Smooth transitions, waves, and tile response',
+            'Плавные переходы, волны и отклик плиток',
+          ),
           value: cfg.animationsEnabled,
           onTap: () => widget.configStore
               .update((c) => c.copyWith(animationsEnabled: !c.animationsEnabled)),
@@ -1416,8 +1507,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _toggleRow(
           colors: colors,
           icon: Icons.graphic_eq,
-          title: 'Спектроанализатор на обложке',
-          subtitle: 'Живые полосы эквалайзера поверх обложки трека',
+          title: tr('Cover spectrum visualizer', 'Спектроанализатор на обложке'),
+          subtitle: tr(
+            'Live equalizer bars over track artwork',
+            'Живые полосы эквалайзера поверх обложки трека',
+          ),
           value: cfg.showVisualizer,
           onTap: () =>
               widget.configStore.update((c) => c.copyWith(showVisualizer: !c.showVisualizer)),
@@ -1431,18 +1525,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final used = _cacheBytes ?? 0;
     final limit = cfg.audioCacheMaxBytes > 0 ? cfg.audioCacheMaxBytes : 1;
     final usageFrac = (used / limit).clamp(0.0, 1.0);
-    const cacheLimits = <(String, int)>[
-      ('512 МБ', 512 * 1024 * 1024),
-      ('1 ГБ', 1024 * 1024 * 1024),
-      ('2 ГБ', 2 * 1024 * 1024 * 1024),
-      ('4 ГБ', 4 * 1024 * 1024 * 1024),
-      ('8 ГБ', 8 * 1024 * 1024 * 1024),
+    final cacheLimits = <(String, int)>[
+      (tr('512 MB', '512 МБ'), 512 * 1024 * 1024),
+      (tr('1 GB', '1 ГБ'), 1024 * 1024 * 1024),
+      (tr('2 GB', '2 ГБ'), 2 * 1024 * 1024 * 1024),
+      (tr('4 GB', '4 ГБ'), 4 * 1024 * 1024 * 1024),
+      (tr('8 GB', '8 ГБ'), 8 * 1024 * 1024 * 1024),
     ];
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 20),
       children: [
-        _sectionLabel(colors, 'КЭШ АУДИО'),
+        _sectionLabel(colors, tr('AUDIO CACHE', 'КЭШ АУДИО')),
         const SizedBox(height: kGutterXs),
         Container(
           decoration: BoxDecoration(
@@ -1478,11 +1572,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     hoverColor: colors.surfaceHover,
                     border: Border.all(color: colors.outline, width: 1),
                     hoverBorder: Border.all(color: colors.primary, width: 1),
-                    tooltip: 'Оптимизировать базу данных',
+                    tooltip: tr('Optimize database', 'Оптимизировать базу данных'),
                     onTap: () async {
                       await widget.db.optimizeStorage();
                       await _refreshCacheSize();
-                      widget.toast.show('База данных оптимизирована');
+                      widget.toast.show(
+                        tr('Database optimized', 'База данных оптимизирована'),
+                      );
                     },
                     child: Center(
                       child: Icon(Icons.speed, size: 17, color: colors.primary),
@@ -1495,7 +1591,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     color: colors.surface,
                     hoverColor: colors.surfaceHover,
                     border: Border.all(color: colors.danger, width: 1),
-                    tooltip: 'Очистить кэш',
+                    tooltip: tr('Clear cache', 'Очистить кэш'),
                     onTap: () async {
                       await widget.onClearCache();
                       await _refreshCacheSize();
@@ -1538,7 +1634,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const SizedBox(height: kGutterMd),
-        _sectionLabel(colors, 'ЛОКАЛЬНЫЕ ПАПКИ'),
+        _sectionLabel(colors, tr('LOCAL FOLDERS', 'ЛОКАЛЬНЫЕ ПАПКИ')),
         const SizedBox(height: kGutterXs),
         Row(
           children: [
@@ -1547,7 +1643,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 controller: _folderCtrl,
                 style: TextStyle(fontSize: 14, color: colors.onSurface),
                 decoration: InputDecoration(
-                  hintText: 'Папка с музыкой…',
+                  hintText: tr('Music folder…', 'Папка с музыкой…'),
                   hintStyle: TextStyle(color: colors.onSurfaceVariant),
                   prefixIcon: Icon(Icons.folder_outlined, size: 18, color: colors.onSurfaceVariant),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -1566,7 +1662,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               height: 46,
               color: colors.primary,
               hoverColor: colors.surfaceHover,
-              tooltip: 'Сканировать',
+              tooltip: tr('Scan', 'Сканировать'),
               onTap: _scanning
                   ? null
                   : () {
@@ -1631,7 +1727,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   if (cfg.localFolders.contains(f))
                     IconButton(
                       visualDensity: VisualDensity.compact,
-                      tooltip: 'Удалить из списка',
+                      tooltip: tr('Remove from list', 'Удалить из списка'),
                       icon: Icon(Icons.close, size: 16, color: colors.onSurfaceVariant),
                       onPressed: () => widget.onRemoveFolder(f),
                     )
@@ -1644,7 +1740,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ],
         const SizedBox(height: kGutterMd),
-        _sectionLabel(colors, 'РЕЗЕРВНОЕ КОПИРОВАНИЕ И ДАННЫЕ'),
+        _sectionLabel(colors, tr('BACKUP & DATA', 'РЕЗЕРВНОЕ КОПИРОВАНИЕ И ДАННЫЕ')),
         const SizedBox(height: kGutterXs),
         Container(
           decoration: BoxDecoration(
@@ -1677,9 +1773,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           db: widget.db,
                           configStore: widget.configStore,
                         );
-                        widget.toast.show('Бэкап сохранён: ${p.basename(path)}');
+                        widget.toast.show(tr('Backup saved: ${p.basename(path)}', 'Бэкап сохранён: ${p.basename(path)}'));
                       } catch (e) {
-                        widget.toast.show('Ошибка экспорта: $e', isError: true);
+                        widget.toast.show(tr('Export error: $e', 'Ошибка экспорта: $e'), isError: true);
                       }
                     },
                     child: Row(
@@ -1687,7 +1783,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       children: [
                         Icon(Icons.upload_file_outlined, size: 16, color: colors.onPrimary),
                         const SizedBox(width: 6),
-                        Text('Экспорт JSON', style: TextStyle(fontSize: 12, color: colors.onPrimary)),
+                        Text(tr('Export JSON', 'Экспорт JSON'), style: TextStyle(fontSize: 12, color: colors.onPrimary)),
                       ],
                     ),
                   ),
@@ -1704,10 +1800,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           db: widget.db,
                         );
                         widget.toast.show(
-                          'Импорт: ${res.songs} тр., ${res.playlists} пл., ${res.artists} арт.',
+                          tr(
+                        'Imported: ${res.songs} tracks, ${res.playlists} playlists, ${res.artists} artists',
+                        'Импорт: ${res.songs} тр., ${res.playlists} пл., ${res.artists} арт.',
+                      ),
                         );
                       } catch (e) {
-                        widget.toast.show('Ошибка импорта: $e', isError: true);
+                        widget.toast.show(tr('Import error: $e', 'Ошибка импорта: $e'), isError: true);
                       }
                     },
                     child: Row(
@@ -1715,7 +1814,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       children: [
                         Icon(Icons.download_outlined, size: 16, color: colors.primary),
                         const SizedBox(width: 6),
-                        Text('Импорт JSON', style: TextStyle(fontSize: 12, color: colors.onSurface)),
+                        Text(tr('Import JSON', 'Импорт JSON'), style: TextStyle(fontSize: 12, color: colors.onSurface)),
                       ],
                     ),
                   ),
@@ -1727,14 +1826,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     onTap: () async {
                       await widget.db.clearSearchHistory();
-                      widget.toast.show('История поиска очищена');
+                      widget.toast.show(tr('Search history cleared', 'История поиска очищена'));
                     },
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(Icons.history, size: 16, color: colors.onSurfaceVariant),
                         const SizedBox(width: 6),
-                        Text('Очистить историю', style: TextStyle(fontSize: 12, color: colors.onSurface)),
+                        Text(tr('Clear history', 'Очистить историю'), style: TextStyle(fontSize: 12, color: colors.onSurface)),
                       ],
                     ),
                   ),
@@ -1788,7 +1887,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onChanged: (v) => setState(() => _logQuery = v),
             style: TextStyle(fontSize: 13, color: colors.onSurface),
             decoration: InputDecoration(
-              hintText: 'Поиск по логам…',
+              hintText: tr('Search logs…', 'Поиск по логам…'),
               hintStyle: TextStyle(color: colors.onSurfaceVariant),
               prefixIcon: Icon(Icons.search, size: 16, color: colors.onSurfaceVariant),
               contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -1853,10 +1952,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               hoverColor: colors.surfaceHover,
               border: Border.all(color: colors.outline, width: 1),
               hoverBorder: Border.all(color: colors.primary, width: 1),
-              tooltip: 'Копировать',
+              tooltip: tr('Copy', 'Копировать'),
               onTap: () async {
                 await Clipboard.setData(ClipboardData(text: filtered.join('\n')));
-                widget.toast.show('Скопировано');
+                widget.toast.show(tr('Copied', 'Скопировано'));
               },
               child: Icon(Icons.copy, size: 16, color: colors.onSurfaceVariant),
             ),
@@ -1868,7 +1967,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               hoverColor: colors.surfaceHover,
               border: Border.all(color: colors.outline, width: 1),
               hoverBorder: Border.all(color: colors.danger, width: 1),
-              tooltip: 'Очистить',
+              tooltip: tr('Clear', 'Очистить'),
               onTap: widget.logs.clear,
               child: Icon(Icons.delete_outline, size: 16, color: colors.danger),
             ),
@@ -1911,22 +2010,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildAboutTab(MetroColors colors, AppConfig cfg) {
-    const shortcuts = <(String, String)>[
-      ('Space', 'Воспроизведение / пауза'),
-      ('← / →', 'Перемотка на выбранный шаг'),
-      ('Shift + ← / →', 'Предыдущий / следующий трек'),
-      ('↑ / ↓', 'Громкость ±5%'),
-      ('M', 'Выключить / включить звук'),
-      ('L', 'Добавить в любимое'),
-      ('E', 'Открыть эквалайзер'),
-      ('Ctrl + F', 'Открыть поиск'),
-      ('1 / 2 / 3', 'Переключение окон'),
+    final shortcuts = <(String, String)>[
+      ('Space', tr('Play / pause', 'Воспроизведение / пауза')),
+      ('← / →', tr('Seek by step', 'Перемотка на выбранный шаг')),
+      ('Shift + ← / →', tr('Previous / next track', 'Предыдущий / следующий трек')),
+      ('↑ / ↓', tr('Volume ±5%', 'Громкость ±5%')),
+      ('M', tr('Mute / unmute', 'Выключить / включить звук')),
+      ('L', tr('Add to favorites', 'Добавить в любимое')),
+      ('E', tr('Open equalizer', 'Открыть эквалайзер')),
+      ('Ctrl + F', tr('Open search', 'Открыть поиск')),
+      ('1 / 2 / 3', tr('Switch tabs', 'Переключение окон')),
     ];
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 20),
       children: [
-        _sectionLabel(colors, 'ГОРЯЧИЕ КЛАВИШИ'),
+        _sectionLabel(colors, tr('KEYBOARD SHORTCUTS', 'ГОРЯЧИЕ КЛАВИШИ')),
         const SizedBox(height: kGutterXs),
         Container(
           decoration: BoxDecoration(
@@ -1963,7 +2062,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const SizedBox(height: kGutterMd),
-        _sectionLabel(colors, 'О ПРИЛОЖЕНИИ'),
+        _sectionLabel(colors, tr('ABOUT', 'О ПРИЛОЖЕНИИ')),
         const SizedBox(height: kGutterXs),
         Container(
           decoration: BoxDecoration(
@@ -1984,7 +2083,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Flutter · Dart · libmpv · Drift SQLite  ·  EQ треков: ${cfg.trackEq.length}',
+                'Flutter · Dart · libmpv · Drift SQLite  ·  ${tr("Track EQs", "EQ треков")}: ${cfg.trackEq.length}',
                 style: monoStyle(fontSize: 11, color: colors.onSurfaceVariant),
               ),
               const SizedBox(height: kGutterSm),
@@ -1996,7 +2095,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 onTap: () async {
                   await widget.onResetDefaults();
-                  widget.toast.show('Настройки сброшены');
+                  widget.toast.show(tr('Settings reset', 'Настройки сброшены'));
                 },
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -2004,7 +2103,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Icon(Icons.restore, size: 16, color: colors.danger),
                     const SizedBox(width: 6),
                     Text(
-                      'Сбросить настройки',
+                      tr('Reset settings', 'Сбросить настройки'),
                       style: TextStyle(fontSize: 12, color: colors.danger),
                     ),
                   ],

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/app_strings.dart';
+import '../../data/innertube/innertube_client.dart';
 import '../../player/player_controller.dart';
 import '../theme/metro_theme.dart';
 import 'playback_animations.dart';
@@ -20,23 +22,23 @@ class BottomNavSlider extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onSelectPage;
 
-  static const _tabs = <({IconData icon, IconData activeIcon, String label})>[
-    (
-      icon: Icons.waves_outlined,
-      activeIcon: Icons.waves,
-      label: 'Волна и плеер',
-    ),
-    (
-      icon: Icons.library_music_outlined,
-      activeIcon: Icons.library_music,
-      label: 'Библиотека',
-    ),
-    (
-      icon: Icons.settings_outlined,
-      activeIcon: Icons.settings,
-      label: 'Настройки',
-    ),
-  ];
+  static List<({IconData icon, IconData activeIcon, String label})> get _tabs => [
+        (
+          icon: Icons.waves_outlined,
+          activeIcon: Icons.waves,
+          label: tr('Wave & Player', 'Волна и плеер'),
+        ),
+        (
+          icon: Icons.library_music_outlined,
+          activeIcon: Icons.library_music,
+          label: tr('Library', 'Библиотека'),
+        ),
+        (
+          icon: Icons.settings_outlined,
+          activeIcon: Icons.settings,
+          label: tr('Settings', 'Настройки'),
+        ),
+      ];
 
   void _dragTo(double localX, double trackWidth) {
     if (!pageController.hasClients || pageController.positions.length != 1) return;
@@ -196,21 +198,21 @@ class MetroMiniPlayer extends StatelessWidget {
       listenable: player,
       builder: (context, _) {
         final st = player.state;
-        final tr = st.currentTrack;
-        final show = visible && tr != null;
+        final track = st.currentTrack;
+        final show = visible && track != null;
 
         return AnimatedSize(
           duration: disable ? Duration.zero : const Duration(milliseconds: 180),
           curve: Curves.easeOut,
           child: show
-              ? _buildBar(st, tr)
+              ? _buildBar(st, track)
               : const SizedBox(width: double.infinity, height: 0),
         );
       },
     );
   }
 
-  Widget _buildBar(PlayerState st, dynamic tr) {
+  Widget _buildBar(PlayerState st, TrackItem track) {
     final durMs = st.duration.inMilliseconds;
 
     return GestureDetector(
@@ -247,7 +249,7 @@ class MetroMiniPlayer extends StatelessWidget {
                 child: Row(
                   children: [
                     MetroCoverArt(
-                      url: tr.thumbnailUrl as String,
+                      url: track.thumbnailUrl,
                       colors: colors,
                       size: 36,
                       animateTrackChange: true,
@@ -259,7 +261,7 @@ class MetroMiniPlayer extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            tr.title as String,
+                            track.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -269,7 +271,7 @@ class MetroMiniPlayer extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            tr.artists as String,
+                            track.artists,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
@@ -283,7 +285,7 @@ class MetroMiniPlayer extends StatelessWidget {
                         child: MetroSpectrumVisualizer(
                           color: colors.primary,
                           isPlaying: st.isPlaying,
-                          trackSeed: tr.id as String,
+                          trackSeed: track.id,
                           eqBands: st.eqBands,
                           speed: st.speed,
                           barCount: 6,
@@ -293,18 +295,20 @@ class MetroMiniPlayer extends StatelessWidget {
                       const SizedBox(width: 6),
                     ],
                     IconButton(
-                      tooltip: 'Эквалайзер',
+                      tooltip: tr('Equalizer', 'Эквалайзер'),
                       icon: Icon(
                         Icons.equalizer,
                         size: 20,
-                        color: player.hasCustomEq(tr.id as String)
+                        color: player.hasCustomEq(track.id)
                             ? colors.primary
                             : colors.onSurfaceVariant,
                       ),
                       onPressed: onOpenEq,
                     ),
                     IconButton(
-                      tooltip: st.isPlaying ? 'Пауза' : 'Воспроизвести',
+                      tooltip: st.isPlaying
+                          ? tr('Pause', 'Пауза')
+                          : tr('Play', 'Воспроизвести'),
                       icon: MetroIconSwap(
                         icon: st.isPlaying ? Icons.pause : Icons.play_arrow,
                         size: 22,
@@ -314,7 +318,7 @@ class MetroMiniPlayer extends StatelessWidget {
                       onPressed: player.togglePlayPause,
                     ),
                     IconButton(
-                      tooltip: 'Следующий трек',
+                      tooltip: tr('Next track', 'Следующий трек'),
                       icon: Icon(Icons.skip_next, size: 22, color: colors.onSurface),
                       onPressed: player.next,
                     ),

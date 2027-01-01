@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/app_strings.dart';
 import '../theme/metro_theme.dart';
 
 class MetroToastMessage {
@@ -193,7 +194,7 @@ class MetroToastHost extends StatelessWidget {
                                           height: 26,
                                           color: colors.surfaceVariant,
                                           hoverColor: colors.surfaceHover,
-                                          semanticLabel: 'Закрыть уведомление',
+                                          semanticLabel: tr('Close notification', 'Закрыть уведомление'),
                                           onTap: controller.dismiss,
                                           child: Icon(
                                             Icons.close,

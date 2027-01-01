@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/app_strings.dart';
 import '../theme/metro_theme.dart';
 
 /// Deterministic sharp-edged Metro spectrum visualizer modulated by live [eqBands],
@@ -435,7 +436,7 @@ class _MetroPlayButtonWaveState extends State<MetroPlayButtonWave>
             height: widget.size,
             color: colors.primary,
             hoverColor: colors.surfaceHover,
-            semanticLabel: widget.isPlaying ? 'Пауза' : 'Играть',
+            semanticLabel: widget.isPlaying ? tr('Pause', 'Пауза') : tr('Play', 'Играть'),
             onTap: () {
               _fireWave();
               widget.onTap();

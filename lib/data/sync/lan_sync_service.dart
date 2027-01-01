@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import '../../core/backup_service.dart';
 import '../../core/config_store.dart';
 import '../../core/db/app_database.dart';
+import '../../core/l10n/app_strings.dart';
 import '../../core/log_buffer.dart';
 import '../../player/player_controller.dart';
 import '../innertube/innertube_client.dart';
@@ -58,7 +59,8 @@ class LanSyncResult {
 }
 
 class LanSyncAuthException implements Exception {
-  const LanSyncAuthException([this.message = 'Неверный PIN']);
+  LanSyncAuthException([String? message])
+      : message = message ?? tr('Invalid PIN', 'Неверный PIN');
   final String message;
 
   @override
@@ -582,7 +584,7 @@ class LanSyncService extends ChangeNotifier {
       if (path.startsWith('/sync/')) {
         final providedPin = (req.headers.value(_pinHeader) ?? '').trim();
         if (providedPin != syncPin) {
-          _sendJson(req, 403, {'error': 'Неверный PIN'});
+          _sendJson(req, 403, {'error': tr('Invalid PIN', 'Неверный PIN')});
           return;
         }
       }
@@ -692,7 +694,9 @@ class LanSyncService extends ChangeNotifier {
     }
     final data = jsonDecode(body) as Map<String, dynamic>;
     if (data['magic'] != _magic) {
-      throw const FormatException('Устройство не является BPMine');
+      throw FormatException(
+        tr('Device is not BPMine', 'Устройство не является BPMine'),
+      );
     }
     final peer = LanPeer(
       id: (data['id'] as String?) ?? '$cleanHost:$port',
@@ -721,7 +725,7 @@ class LanSyncService extends ChangeNotifier {
     getReq.headers.set(_pinHeader, cleanPin);
     final getResp = await getReq.close().timeout(const Duration(seconds: 45));
     final getBody = await utf8.decoder.bind(getResp).join();
-    if (getResp.statusCode == 403) throw const LanSyncAuthException();
+    if (getResp.statusCode == 403) throw LanSyncAuthException();
     if (getResp.statusCode != 200) throw HttpException('Pull HTTP ${getResp.statusCode}');
     final remoteMap = jsonDecode(getBody) as Map<String, dynamic>;
     final pulled = await BackupService.importFromMap(remoteMap, db);
@@ -738,7 +742,7 @@ class LanSyncService extends ChangeNotifier {
     postReq.add(postBytes);
     final postResp = await postReq.close().timeout(const Duration(seconds: 45));
     final postBody = await utf8.decoder.bind(postResp).join();
-    if (postResp.statusCode == 403) throw const LanSyncAuthException();
+    if (postResp.statusCode == 403) throw LanSyncAuthException();
     if (postResp.statusCode != 200) throw HttpException('Push HTTP ${postResp.statusCode}');
     final pushed = jsonDecode(postBody) as Map<String, dynamic>;
 
@@ -786,7 +790,7 @@ class LanSyncService extends ChangeNotifier {
     postReq.add(postBytes);
     final resp = await postReq.close().timeout(const Duration(seconds: 10));
     await resp.drain<void>();
-    if (resp.statusCode == 403) throw const LanSyncAuthException();
+    if (resp.statusCode == 403) throw LanSyncAuthException();
     if (resp.statusCode != 200) throw HttpException('Handoff HTTP ${resp.statusCode}');
   }
 
@@ -798,7 +802,7 @@ class LanSyncService extends ChangeNotifier {
     getReq.headers.set(_pinHeader, pin.trim());
     final resp = await getReq.close().timeout(const Duration(seconds: 15));
     final body = await utf8.decoder.bind(resp).join();
-    if (resp.statusCode == 403) throw const LanSyncAuthException();
+    if (resp.statusCode == 403) throw LanSyncAuthException();
     if (resp.statusCode != 200) throw HttpException('Pull playback HTTP ${resp.statusCode}');
     final data = jsonDecode(body) as Map<String, dynamic>;
     final playback = data['playback'];

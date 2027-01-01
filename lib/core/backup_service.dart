@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 
 import 'config_store.dart';
 import 'db/app_database.dart';
+import 'l10n/app_strings.dart';
 
 /// Exports and imports the local BPMine library (songs, likes, playlists,
 /// subscribed artists, and non-sensitive settings) as a portable JSON file.
@@ -226,7 +227,7 @@ class BackupService {
   }) async {
     final file = File(path);
     if (!await file.exists()) {
-      throw const FileSystemException('Файл резервной копии не найден');
+      throw FileSystemException(tr('Backup file not found', 'Файл резервной копии не найден'));
     }
     final raw = await file.readAsString();
     final decoded = jsonDecode(raw) as Map<String, dynamic>;

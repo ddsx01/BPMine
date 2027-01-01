@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'core/config_store.dart';
 import 'core/db/app_database.dart';
+import 'core/l10n/app_strings.dart';
 import 'core/log_buffer.dart';
 import 'data/auth/youtube_auth_service.dart';
 import 'data/cache/range_cache_server.dart';
@@ -208,7 +209,7 @@ class _BPMineAppState extends State<BPMineApp> with WidgetsBindingObserver {
     _subscribedArtistsStream = widget.db.watchSubscribedArtists();
     widget.player.addListener(_onPlayerChanged);
     widget.player.onSleepTimerExpired = () {
-      _toastController.show('Таймер сна: пауза');
+      _toastController.show(tr('Sleep timer: paused', 'Таймер сна: пауза'));
     };
     _updateDynamicAccent();
   }
@@ -427,7 +428,7 @@ class _BPMineAppState extends State<BPMineApp> with WidgetsBindingObserver {
     );
     if (plId != null) {
       await widget.db.addTracksToPlaylist(plId, [track]);
-      _toastController.show('Добавлено: ${track.title}');
+      _toastController.show(tr('Added: ${track.title}', 'Добавлено: ${track.title}'));
     }
   }
 
@@ -446,7 +447,7 @@ class _BPMineAppState extends State<BPMineApp> with WidgetsBindingObserver {
     );
     if (plId != null) {
       await widget.db.addSongToPlaylist(plId, song);
-      _toastController.show('Добавлено: ${song.title}');
+      _toastController.show(tr('Added: ${song.title}', 'Добавлено: ${song.title}'));
     }
   }
 
@@ -486,12 +487,12 @@ class _BPMineAppState extends State<BPMineApp> with WidgetsBindingObserver {
     try {
       final added = await widget.player.startRadio(chosen, widget.innertube);
       if (added > 0) {
-        _toastController.show('Волна: +$added');
+        _toastController.show(tr('Wave: +$added', 'Волна: +$added'));
       } else {
         await widget.player.playQueue([chosen], 0);
       }
     } catch (e) {
-      _toastController.show('Ошибка волны: $e', isError: true);
+      _toastController.show(tr('Wave error: $e', 'Ошибка волны: $e'), isError: true);
     }
   }
 
@@ -593,6 +594,7 @@ class _BPMineAppState extends State<BPMineApp> with WidgetsBindingObserver {
         return MaterialApp(
           navigatorKey: _navKey,
           title: 'BPMine',
+          locale: Locale(widget.configStore.config.locale),
           debugShowCheckedModeBanner: false,
           scrollBehavior: const _AppScrollBehavior(),
           theme: buildMetroThemeData(colors),
@@ -630,7 +632,12 @@ class _BPMineAppState extends State<BPMineApp> with WidgetsBindingObserver {
                             initialData: const [],
                             builder: (context, plSnap) {
                             final playlists = plSnap.data ?? const [];
-                            return Column(
+                            return StreamBuilder<List<SubscribedArtist>>(
+                              stream: _subscribedArtistsStream,
+                              initialData: const [],
+                              builder: (context, subSnap) {
+                                final subscribedArtists = subSnap.data ?? const [];
+                                return Column(
                               children: [
                                 Expanded(
                                   child: SafeArea(
@@ -677,55 +684,51 @@ class _BPMineAppState extends State<BPMineApp> with WidgetsBindingObserver {
                                           ),
                                           toast: _toastController,
                                         ),
-                                        StreamBuilder<List<SubscribedArtist>>(
-                                          stream: _subscribedArtistsStream,
-                                          initialData: const [],
-                                          builder: (context, subSnap) => LibraryScreen(
-                                            colors: colors,
-                                            player: widget.player,
-                                            db: widget.db,
-                                            innertube: widget.innertube,
-                                            allSongs: allSongs,
-                                            favorites: favs,
-                                            playlists: playlists,
-                                            subscribedArtists: subSnap.data ?? const [],
-                                            onToggleLike: widget.db.toggleLiked,
-                                            onToggleTrackLike: (tr) async {
-                                              await widget.db.upsertSong(
-                                                SongsCompanion.insert(
-                                                  id: tr.id,
-                                                  title: tr.title,
-                                                  artistsText: Value(tr.artists),
-                                                  durationMs: Value(tr.durationMs),
-                                                  thumbnailUrl: Value(tr.thumbnailUrl),
-                                                  isLocal: Value(tr.isLocal),
-                                                  localPath: Value(tr.localPath),
-                                                  createdAt: DateTime.now().millisecondsSinceEpoch,
-                                                ),
-                                              );
-                                              await widget.db.toggleLiked(tr.id);
-                                            },
-                                            onDeleteSong: widget.db.deleteSongById,
-                                            onRestoreSong: _restoreSong,
-                                            onAddToPlaylist: (song) =>
-                                                _pickAndAddSong(colors, playlists, song),
-                                            onAddTrackToPlaylist: (tr) =>
-                                                _pickAndAddTrack(colors, playlists, tr),
-                                            onCreatePlaylist: widget.db.createPlaylist,
-                                            onStartWave: (tr) => _startWave(tr, allSongs),
-                                            onOpenArtist: (name,
-                                                    {artistId = '', thumbnailUrl = ''}) =>
-                                                _openArtistProfile(
-                                              colors,
-                                              allSongs,
-                                              playlists,
-                                              name,
-                                              artistId: artistId,
-                                              thumbnailUrl: thumbnailUrl,
-                                            ),
-                                            onOpenPlayer: () => _goToPage(0),
-                                            toast: _toastController,
+                                        LibraryScreen(
+                                          colors: colors,
+                                          player: widget.player,
+                                          db: widget.db,
+                                          innertube: widget.innertube,
+                                          allSongs: allSongs,
+                                          favorites: favs,
+                                          playlists: playlists,
+                                          subscribedArtists: subscribedArtists,
+                                          onToggleLike: widget.db.toggleLiked,
+                                          onToggleTrackLike: (tr) async {
+                                            await widget.db.upsertSong(
+                                              SongsCompanion.insert(
+                                                id: tr.id,
+                                                title: tr.title,
+                                                artistsText: Value(tr.artists),
+                                                durationMs: Value(tr.durationMs),
+                                                thumbnailUrl: Value(tr.thumbnailUrl),
+                                                isLocal: Value(tr.isLocal),
+                                                localPath: Value(tr.localPath),
+                                                createdAt: DateTime.now().millisecondsSinceEpoch,
+                                              ),
+                                            );
+                                            await widget.db.toggleLiked(tr.id);
+                                          },
+                                          onDeleteSong: widget.db.deleteSongById,
+                                          onRestoreSong: _restoreSong,
+                                          onAddToPlaylist: (song) =>
+                                              _pickAndAddSong(colors, playlists, song),
+                                          onAddTrackToPlaylist: (tr) =>
+                                              _pickAndAddTrack(colors, playlists, tr),
+                                          onCreatePlaylist: widget.db.createPlaylist,
+                                          onStartWave: (tr) => _startWave(tr, allSongs),
+                                          onOpenArtist: (name,
+                                                  {artistId = '', thumbnailUrl = ''}) =>
+                                              _openArtistProfile(
+                                            colors,
+                                            allSongs,
+                                            playlists,
+                                            name,
+                                            artistId: artistId,
+                                            thumbnailUrl: thumbnailUrl,
                                           ),
+                                          onOpenPlayer: () => _goToPage(0),
+                                          toast: _toastController,
                                         ),
                                         SettingsScreen(
                                           colors: colors,
@@ -781,7 +784,7 @@ class _BPMineAppState extends State<BPMineApp> with WidgetsBindingObserver {
                                               );
                                               widget.resolver.clearCache();
                                               widget.resolver.warmup();
-                                              _toastController.show('Вход выполнен');
+                                              _toastController.show(tr('Signed in', 'Вход выполнен'));
                                             }
                                           },
                                           onSignOutYouTube: () async {
@@ -797,7 +800,7 @@ class _BPMineAppState extends State<BPMineApp> with WidgetsBindingObserver {
                                               widget.configStore.config,
                                             );
                                             widget.resolver.clearCache();
-                                            _toastController.show('Выход выполнен');
+                                            _toastController.show(tr('Signed out', 'Выход выполнен'));
                                           },
                                           onSaveNetworkSettings: (proxy, cookiesPath) async {
                                             await widget.configStore.update(
@@ -847,6 +850,7 @@ class _BPMineAppState extends State<BPMineApp> with WidgetsBindingObserver {
                                             widget.cacheServer.maxBytes = 2 * 1024 * 1024 * 1024;
                                             await widget.configStore.update(
                                               (_) => AppConfig(
+                                                locale: keep.locale,
                                                 youtubeCookieHeader: keep.youtubeCookieHeader,
                                                 youtubeCookiesPath: keep.youtubeCookiesPath,
                                                 proxyUrl: keep.proxyUrl,
@@ -890,6 +894,8 @@ class _BPMineAppState extends State<BPMineApp> with WidgetsBindingObserver {
                                   onSelectPage: _goToPage,
                                 ),
                               ],
+                            );
+                              },
                             );
                           },
                         );

@@ -61,7 +61,7 @@ void main() {
       expect(find.text('8'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
       expect(find.text('1'), findsOneWidget);
-      expect(find.text('Синхронизация выключена'), findsOneWidget);
+      expect(find.text('Sync is off'), findsOneWidget);
 
       // Toggle manual IP connect panel
       await tester.tap(find.byIcon(Icons.add_link).first);

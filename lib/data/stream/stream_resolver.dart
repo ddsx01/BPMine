@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:youtube_explode_dart/js_challenge.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
+import '../../core/l10n/app_strings.dart';
 import '../../core/log_buffer.dart';
 import '../innertube/auth_config.dart';
 import '../innertube/innertube_client.dart';
@@ -43,21 +44,25 @@ enum StreamQuality {
         StreamQuality.auto => 0,
       };
 
-  String get labelRu => switch (this) {
-        StreamQuality.auto => 'Авто',
-        StreamQuality.low => 'Экономия',
-        StreamQuality.medium => 'Среднее',
-        StreamQuality.high => 'Высокое',
-        StreamQuality.max => 'Максимум',
+  String get label => switch (this) {
+        StreamQuality.auto => tr('Auto', 'Авто'),
+        StreamQuality.low => tr('Data Saver', 'Экономия'),
+        StreamQuality.medium => tr('Medium', 'Среднее'),
+        StreamQuality.high => tr('High', 'Высокое'),
+        StreamQuality.max => tr('Max', 'Максимум'),
       };
 
-  String get detailRu => switch (this) {
-        StreamQuality.auto => 'Авто',
-        StreamQuality.low => 'Экономия (~56 кбит/с)',
-        StreamQuality.medium => 'Среднее (~85 кбит/с)',
-        StreamQuality.high => 'Высокое (~145 кбит/с)',
-        StreamQuality.max => 'Максимум (до 256+ кбит/с)',
+  String get detail => switch (this) {
+        StreamQuality.auto => tr('Auto', 'Авто'),
+        StreamQuality.low => tr('Data Saver (~56 kbps)', 'Экономия (~56 кбит/с)'),
+        StreamQuality.medium => tr('Medium (~85 kbps)', 'Среднее (~85 кбит/с)'),
+        StreamQuality.high => tr('High (~145 kbps)', 'Высокое (~145 кбит/с)'),
+        StreamQuality.max => tr('Max (up to 256+ kbps)', 'Максимум (до 256+ кбит/с)'),
       };
+
+  String get labelRu => label;
+
+  String get detailRu => detail;
 }
 
 class ResolvedStream {
@@ -366,7 +371,12 @@ class StreamResolver {
       lastError = 'youtube_explode_dart: $e';
     }
 
-    throw Exception('Не удалось получить аудиопоток для $videoId (${lastError ?? "unknown error"})');
+    throw Exception(
+      tr(
+        'Could not resolve audio stream for $videoId (${lastError ?? "unknown error"})',
+        'Не удалось получить аудиопоток для $videoId (${lastError ?? "unknown error"})',
+      ),
+    );
   }
 
   @visibleForTesting

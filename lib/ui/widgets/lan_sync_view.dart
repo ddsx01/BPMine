@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/config_store.dart';
+import '../../core/l10n/app_strings.dart';
 import '../../data/sync/lan_sync_service.dart';
 import '../theme/metro_theme.dart';
 import 'metro_toast.dart';
@@ -86,7 +87,7 @@ class _LanSyncViewState extends State<LanSyncView> {
     final trimmed = _nameCtrl.text.trim();
     if (trimmed.isNotEmpty) {
       await widget.lanSync.renameDevice(trimmed);
-      widget.toast.show('Имя устройства обновлено');
+      widget.toast.show(tr('Device name updated', 'Имя устройства обновлено'));
     } else {
       _nameCtrl.text = widget.lanSync.deviceName;
     }
@@ -105,7 +106,7 @@ class _LanSyncViewState extends State<LanSyncView> {
     final parts = raw.split(':');
     final port = parts.length == 2 ? int.tryParse(parts[1]) : null;
     if (parts.length != 2 || port == null || port <= 0) {
-      widget.toast.show('Формат: IP:ПОРТ', isError: true);
+      widget.toast.show(tr('Format: IP:PORT', 'Формат: IP:ПОРТ'), isError: true);
       return;
     }
     setState(() => _probing = true);
@@ -113,9 +114,9 @@ class _LanSyncViewState extends State<LanSyncView> {
       final peer = await widget.lanSync.probePeer(parts[0].trim(), port);
       _manualCtrl.clear();
       if (mounted) setState(() => _showManualConnect = false);
-      widget.toast.show('Найдено: ${peer.name}');
+      widget.toast.show(tr('Found: ${peer.name}', 'Найдено: ${peer.name}'));
     } catch (e) {
-      widget.toast.show('Не удалось подключиться: $e', isError: true);
+      widget.toast.show(tr('Could not connect: $e', 'Не удалось подключиться: $e'), isError: true);
     } finally {
       if (mounted) setState(() => _probing = false);
     }
@@ -147,11 +148,14 @@ class _LanSyncViewState extends State<LanSyncView> {
     try {
       final res = await widget.lanSync.syncWithPeer(peer, pin: pin);
       widget.toast.show(
-        'Синхронизация: ↓${res.pulledSongs} ↑${res.pushedSongs} тр.',
+        tr(
+          'Synced: ↓${res.pulledSongs} ↑${res.pushedSongs} tracks',
+          'Синхронизация: ↓${res.pulledSongs} ↑${res.pushedSongs} тр.',
+        ),
       );
     } on LanSyncAuthException {
       _peerPins.remove(peer.id);
-      widget.toast.show('Неверный PIN', isError: true);
+      widget.toast.show(tr('Invalid PIN', 'Неверный PIN'), isError: true);
     } catch (e) {
       widget.toast.show(_friendlyError(e, peer), isError: true);
     } finally {
@@ -162,11 +166,17 @@ class _LanSyncViewState extends State<LanSyncView> {
   String _friendlyError(Object e, [LanPeer? peer]) {
     if (e is SocketException || e is TimeoutException) {
       if (peer != null) {
-        return 'Нет ответа от ${peer.name} (${peer.host}) — проверьте Wi-Fi и брандмауэр Windows';
+        return tr(
+          'No response from ${peer.name} (${peer.host}) — check Wi-Fi and Windows Firewall',
+          'Нет ответа от ${peer.name} (${peer.host}) — проверьте Wi-Fi и брандмауэр Windows',
+        );
       }
-      return 'Нет ответа — проверьте Wi-Fi и брандмауэр Windows';
+      return tr(
+          'No response — check Wi-Fi and Windows Firewall',
+          'Нет ответа — проверьте Wi-Fi и брандмауэр Windows',
+        );
     }
-    return 'Ошибка: $e';
+    return tr('Error: $e', 'Ошибка: $e');
   }
 
   Future<void> _sendPlayback(LanPeer peer) async {
@@ -176,10 +186,10 @@ class _LanSyncViewState extends State<LanSyncView> {
     setState(() => _busyPeerId = peer.id);
     try {
       await widget.lanSync.sendPlaybackToPeer(peer, pin: pin);
-      widget.toast.show('Передано на ${peer.name}');
+      widget.toast.show(tr('Sent to ${peer.name}', 'Передано на ${peer.name}'));
     } on LanSyncAuthException {
       _peerPins.remove(peer.id);
-      widget.toast.show('Неверный PIN', isError: true);
+      widget.toast.show(tr('Invalid PIN', 'Неверный PIN'), isError: true);
     } catch (e) {
       widget.toast.show(_friendlyError(e, peer), isError: true);
     } finally {
@@ -194,10 +204,14 @@ class _LanSyncViewState extends State<LanSyncView> {
     setState(() => _busyPeerId = peer.id);
     try {
       final ok = await widget.lanSync.pullPlaybackFromPeer(peer, pin: pin);
-      widget.toast.show(ok ? 'Воспроизведение продолжено' : 'На устройстве ничего не играет');
+      widget.toast.show(
+        ok
+            ? tr('Playback resumed', 'Воспроизведение продолжено')
+            : tr('Nothing is playing on that device', 'На устройстве ничего не играет'),
+      );
     } on LanSyncAuthException {
       _peerPins.remove(peer.id);
-      widget.toast.show('Неверный PIN', isError: true);
+      widget.toast.show(tr('Invalid PIN', 'Неверный PIN'), isError: true);
     } catch (e) {
       widget.toast.show(_friendlyError(e, peer), isError: true);
     } finally {
@@ -253,7 +267,7 @@ class _LanSyncViewState extends State<LanSyncView> {
     final pin = widget.lanSync.syncPin.padRight(4, '•');
     final ips = widget.lanSync.localIps;
     final primaryAddress =
-        ips.isNotEmpty ? '${ips.first}:${widget.lanSync.httpPort}' : 'Не в сети';
+        ips.isNotEmpty ? '${ips.first}:${widget.lanSync.httpPort}' : tr('Offline', 'Не в сети');
     final deviceLabel = widget.lanSync.deviceName.isNotEmpty
         ? widget.lanSync.deviceName
         : 'BPMine';
@@ -330,13 +344,13 @@ class _LanSyncViewState extends State<LanSyncView> {
                                 ),
                                 IconButton(
                                   visualDensity: VisualDensity.compact,
-                                  tooltip: 'Сохранить',
+                                  tooltip: tr('Save', 'Сохранить'),
                                   icon: Icon(Icons.check, size: 18, color: colors.primary),
                                   onPressed: _saveDeviceName,
                                 ),
                                 IconButton(
                                   visualDensity: VisualDensity.compact,
-                                  tooltip: 'Отмена',
+                                  tooltip: tr('Cancel', 'Отмена'),
                                   icon: Icon(Icons.close, size: 18, color: colors.onSurfaceVariant),
                                   onPressed: () => setState(() {
                                     _nameCtrl.text = widget.lanSync.deviceName;
@@ -366,7 +380,7 @@ class _LanSyncViewState extends State<LanSyncView> {
                                       visualDensity: VisualDensity.compact,
                                       padding: EdgeInsets.zero,
                                       constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                                      tooltip: 'Переименовать',
+                                      tooltip: tr('Rename', 'Переименовать'),
                                       icon: Icon(
                                         Icons.edit_outlined,
                                         size: 16,
@@ -380,7 +394,7 @@ class _LanSyncViewState extends State<LanSyncView> {
                                   ],
                                 ),
                                 Text(
-                                  '${_localPlatformLabel()} · ${syncOn ? "В сети" : "Выключено"}',
+                                  '${_localPlatformLabel()} · ${syncOn ? tr("Online", "В сети") : tr("Off", "Выключено")}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -401,7 +415,9 @@ class _LanSyncViewState extends State<LanSyncView> {
                         color: syncOn ? colors.primary : colors.outline,
                         width: 1,
                       ),
-                      tooltip: syncOn ? 'Выключить синхронизацию' : 'Включить синхронизацию',
+                      tooltip: syncOn
+                        ? tr('Turn sync off', 'Выключить синхронизацию')
+                        : tr('Turn sync on', 'Включить синхронизацию'),
                       onTap: () => _toggleSync(cfg),
                       child: Center(
                         child: MetroIconSwap(
@@ -424,7 +440,7 @@ class _LanSyncViewState extends State<LanSyncView> {
                       Row(
                         children: [
                           Text(
-                            'PIN-КОД',
+                            tr('PIN CODE', 'PIN-КОД'),
                             style: monoStyle(
                               fontSize: 10,
                               color: colors.onSurfaceVariant,
@@ -439,10 +455,10 @@ class _LanSyncViewState extends State<LanSyncView> {
                             hoverColor: colors.surfaceHover,
                             border: Border.all(color: colors.outline, width: 1),
                             hoverBorder: Border.all(color: colors.primary, width: 1),
-                            tooltip: 'Копировать PIN',
+                            tooltip: tr('Copy PIN', 'Копировать PIN'),
                             onTap: () async {
                               await Clipboard.setData(ClipboardData(text: widget.lanSync.syncPin));
-                              widget.toast.show('PIN скопирован');
+                              widget.toast.show(tr('PIN copied', 'PIN скопирован'));
                             },
                             child: Icon(Icons.content_copy, size: 14, color: colors.onSurfaceVariant),
                           ),
@@ -454,10 +470,10 @@ class _LanSyncViewState extends State<LanSyncView> {
                             hoverColor: colors.surfaceHover,
                             border: Border.all(color: colors.outline, width: 1),
                             hoverBorder: Border.all(color: colors.primary, width: 1),
-                            tooltip: 'Новый PIN',
+                            tooltip: tr('New PIN', 'Новый PIN'),
                             onTap: () async {
                               await widget.lanSync.regeneratePin();
-                              widget.toast.show('PIN обновлён');
+                              widget.toast.show(tr('PIN updated', 'PIN обновлён'));
                             },
                             child: Icon(Icons.refresh, size: 15, color: colors.onSurfaceVariant),
                           ),
@@ -507,12 +523,12 @@ class _LanSyncViewState extends State<LanSyncView> {
             color: colors.surface,
             hoverColor: colors.surfaceHover,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            tooltip: 'Копировать адрес',
+            tooltip: tr('Copy address', 'Копировать адрес'),
             onTap: ips.isEmpty
                 ? null
                 : () async {
                     await Clipboard.setData(ClipboardData(text: primaryAddress));
-                    widget.toast.show('Адрес скопирован');
+                    widget.toast.show(tr('Address copied', 'Адрес скопирован'));
                   },
             child: Row(
               children: [
@@ -560,11 +576,11 @@ class _LanSyncViewState extends State<LanSyncView> {
                       color: colors.surface,
                       hoverColor: colors.surfaceHover,
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                      tooltip: 'Копировать адрес',
+                      tooltip: tr('Copy address', 'Копировать адрес'),
                       onTap: () async {
                         final addr = '${ips[i]}:${widget.lanSync.httpPort}';
                         await Clipboard.setData(ClipboardData(text: addr));
-                        widget.toast.show('Адрес скопирован');
+                        widget.toast.show(tr('Address copied', 'Адрес скопирован'));
                       },
                       child: Row(
                         children: [
@@ -600,7 +616,7 @@ class _LanSyncViewState extends State<LanSyncView> {
         Container(width: 3, height: 14, color: colors.primary),
         const SizedBox(width: 8),
         Text(
-          'УСТРОЙСТВА РЯДОМ',
+          tr('NEARBY DEVICES', 'УСТРОЙСТВА РЯДОМ'),
           style: monoStyle(fontSize: 11, color: colors.onSurfaceVariant),
         ),
         if (peers.isNotEmpty) ...[
@@ -629,7 +645,7 @@ class _LanSyncViewState extends State<LanSyncView> {
             width: 1,
           ),
           hoverBorder: Border.all(color: colors.primary, width: 1),
-          tooltip: 'Подключить по IP',
+          tooltip: tr('Connect by IP', 'Подключить по IP'),
           onTap: () => setState(() => _showManualConnect = !_showManualConnect),
           child: Center(
             child: Icon(Icons.add_link, size: 16, color: colors.primary),
@@ -643,7 +659,7 @@ class _LanSyncViewState extends State<LanSyncView> {
           hoverColor: colors.surfaceHover,
           border: Border.all(color: colors.outline, width: 1),
           hoverBorder: Border.all(color: colors.primary, width: 1),
-          tooltip: 'Искать устройства',
+          tooltip: tr('Scan devices', 'Искать устройства'),
           onTap: syncOn ? _triggerScan : null,
           child: Center(
             child: AnimatedRotation(
@@ -697,7 +713,7 @@ class _LanSyncViewState extends State<LanSyncView> {
                       height: 38,
                       color: colors.primary,
                       hoverColor: colors.primary,
-                      tooltip: 'Подключиться',
+                      tooltip: tr('Connect', 'Подключиться'),
                       onTap: _probing ? null : _probeManual,
                       child: Center(
                         child: _probing
@@ -719,7 +735,7 @@ class _LanSyncViewState extends State<LanSyncView> {
                       color: colors.surface,
                       hoverColor: colors.surfaceHover,
                       border: Border.all(color: colors.outline, width: 1),
-                      tooltip: 'Закрыть',
+                      tooltip: tr('Close', 'Закрыть'),
                       onTap: () => setState(() => _showManualConnect = false),
                       child: Icon(Icons.close, size: 17, color: colors.onSurfaceVariant),
                     ),
@@ -813,13 +829,16 @@ class _LanSyncViewState extends State<LanSyncView> {
           ),
           const SizedBox(height: kGutterMd),
           Text(
-            'Синхронизация выключена',
+            tr('Sync is off', 'Синхронизация выключена'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400, color: colors.onSurface),
           ),
           const SizedBox(height: 6),
           Text(
-            'Включите, чтобы находить устройства BPMine в вашей Wi-Fi сети',
+            tr(
+              'Enable to discover BPMine devices on your Wi-Fi network',
+              'Включите, чтобы находить устройства BPMine в вашей Wi-Fi сети',
+            ),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
           ),
@@ -829,7 +848,7 @@ class _LanSyncViewState extends State<LanSyncView> {
             height: 44,
             color: colors.primary,
             hoverColor: colors.primary,
-            tooltip: 'Включить синхронизацию',
+            tooltip: tr('Turn sync on', 'Включить синхронизацию'),
             onTap: () => _toggleSync(cfg),
             child: Center(
               child: Icon(Icons.wifi_tethering, size: 22, color: colors.onPrimary),
@@ -853,13 +872,16 @@ class _LanSyncViewState extends State<LanSyncView> {
           _MetroRadarPulse(colors: colors),
           const SizedBox(height: kGutterMd),
           Text(
-            'Поиск устройств в сети…',
+            tr('Searching for devices…', 'Поиск устройств в сети…'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: colors.onSurface),
           ),
           const SizedBox(height: 4),
           Text(
-            'Откройте BPMine на другом устройстве в той же Wi-Fi / LAN',
+            tr(
+              'Open BPMine on another device on the same Wi-Fi / LAN',
+              'Откройте BPMine на другом устройстве в той же Wi-Fi / LAN',
+            ),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
           ),
@@ -871,7 +893,7 @@ class _LanSyncViewState extends State<LanSyncView> {
             hoverColor: colors.surfaceHover,
             border: Border.all(color: colors.outline, width: 1),
             hoverBorder: Border.all(color: colors.primary, width: 1),
-            tooltip: 'Подключить по IP вручную',
+            tooltip: tr('Connect manually by IP', 'Подключить по IP вручную'),
             onTap: () => setState(() => _showManualConnect = true),
             child: Center(
               child: Icon(Icons.add_link, size: 18, color: colors.primary),
@@ -975,7 +997,7 @@ class _LanSyncViewState extends State<LanSyncView> {
                   height: 36,
                   color: colors.primary,
                   hoverColor: colors.primary,
-                  tooltip: 'Синхронизировать библиотеку',
+                  tooltip: tr('Sync library', 'Синхронизировать библиотеку'),
                   onTap: busy || _busyPeerId != null ? null : () => _syncPeer(peer),
                   child: Center(
                     child: busy
@@ -999,7 +1021,7 @@ class _LanSyncViewState extends State<LanSyncView> {
                 hoverColor: colors.surfaceHover,
                 border: Border.all(color: colors.outline, width: 1),
                 hoverBorder: Border.all(color: colors.primary, width: 1),
-                tooltip: 'Передать воспроизведение',
+                tooltip: tr('Send playback', 'Передать воспроизведение'),
                 onTap: _busyPeerId != null ? null : () => _sendPlayback(peer),
                 child: Icon(Icons.cast_connected, size: 16, color: colors.primary),
               ),
@@ -1011,7 +1033,7 @@ class _LanSyncViewState extends State<LanSyncView> {
                 hoverColor: colors.surfaceHover,
                 border: Border.all(color: colors.outline, width: 1),
                 hoverBorder: Border.all(color: colors.primary, width: 1),
-                tooltip: 'Забрать воспроизведение',
+                tooltip: tr('Pull playback', 'Забрать воспроизведение'),
                 onTap: _busyPeerId != null ? null : () => _pullPlayback(peer),
                 child: Icon(Icons.download_outlined, size: 16, color: colors.primary),
               ),
@@ -1237,7 +1259,7 @@ class _MetroPinDialogState extends State<_MetroPinDialog> {
                   ),
                   IconButton(
                     visualDensity: VisualDensity.compact,
-                    tooltip: 'Закрыть',
+                    tooltip: tr('Close', 'Закрыть'),
                     icon: Icon(Icons.close, size: 18, color: colors.onSurfaceVariant),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -1245,7 +1267,10 @@ class _MetroPinDialogState extends State<_MetroPinDialog> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Введите 4-значный PIN с экрана устройства',
+                tr(
+                  'Enter the 4-digit PIN shown on the device',
+                  'Введите 4-значный PIN с экрана устройства',
+                ),
                 style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
               ),
               const SizedBox(height: kGutterMd),
@@ -1314,7 +1339,7 @@ class _MetroPinDialogState extends State<_MetroPinDialog> {
                       color: colors.surfaceVariant,
                       hoverColor: colors.surfaceHover,
                       border: Border.all(color: colors.outline, width: 1),
-                      tooltip: 'Очистить',
+                      tooltip: tr('Clear', 'Очистить'),
                       onTap: () => _ctrl.clear(),
                       child: Icon(Icons.backspace_outlined, size: 16, color: colors.onSurfaceVariant),
                     ),
@@ -1329,7 +1354,7 @@ class _MetroPinDialogState extends State<_MetroPinDialog> {
                         color: ready ? colors.primary : colors.outline,
                         width: 1,
                       ),
-                      tooltip: 'Подключить',
+                      tooltip: tr('Connect', 'Подключить'),
                       onTap: ready ? _submit : null,
                       child: Center(
                         child: Icon(

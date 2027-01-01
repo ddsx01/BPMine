@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/db/app_database.dart';
+import '../../core/l10n/app_strings.dart';
 import '../theme/metro_theme.dart';
 
 /// Flat sharp-cornered Metro dialog to choose an existing playlist or create a new one.
@@ -9,8 +10,9 @@ Future<int?> showMetroPlaylistPicker({
   required MetroColors colors,
   required List<Playlist> playlists,
   required Future<int> Function(String name) onCreatePlaylist,
-  String title = 'Добавить в плейлист',
+  String? title,
 }) {
+  final effectiveTitle = title ?? tr('Add to playlist', 'Добавить в плейлист');
   return showDialog<int>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.72),
@@ -18,7 +20,7 @@ Future<int?> showMetroPlaylistPicker({
       colors: colors,
       playlists: playlists,
       onCreatePlaylist: onCreatePlaylist,
-      title: title,
+      title: effectiveTitle,
     ),
   );
 }
@@ -97,7 +99,7 @@ class _PlaylistPickerDialogState extends State<_PlaylistPickerDialog> {
                     height: 36,
                     color: colors.surfaceVariant,
                     hoverColor: colors.surfaceHover,
-                    semanticLabel: 'Закрыть',
+                    semanticLabel: tr('Close', 'Закрыть'),
                     onTap: () => Navigator.of(context).pop(),
                     child: Icon(Icons.close, size: 18, color: colors.onSurface),
                   ),
@@ -112,7 +114,7 @@ class _PlaylistPickerDialogState extends State<_PlaylistPickerDialog> {
                       autofocus: widget.playlists.isEmpty,
                       style: TextStyle(fontSize: 14, color: colors.onSurface),
                       decoration: InputDecoration(
-                        hintText: 'Новый плейлист…',
+                        hintText: tr('New playlist…', 'Новый плейлист…'),
                         hintStyle: TextStyle(color: colors.onSurfaceVariant),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12,
@@ -128,7 +130,7 @@ class _PlaylistPickerDialogState extends State<_PlaylistPickerDialog> {
                     height: 46,
                     color: colors.primary,
                     hoverColor: colors.surfaceHover,
-                    semanticLabel: 'Создать плейлист',
+                    semanticLabel: tr('Create playlist', 'Создать плейлист'),
                     onTap: _create,
                     child: Icon(Icons.add, color: colors.onPrimary),
                   ),
@@ -139,7 +141,13 @@ class _PlaylistPickerDialogState extends State<_PlaylistPickerDialog> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: kGutterMd),
                   child: Text(
-                    'Плейлистов пока нет. Создайте первый выше.',
+                    tr(
+                          'No playlists yet. Create your first one above.',
+                          tr(
+                      'No playlists yet. Create your first one above.',
+                      'Плейлистов пока нет. Создайте первый выше.',
+                    ),
+                        ),
                     style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
                   ),
                 )

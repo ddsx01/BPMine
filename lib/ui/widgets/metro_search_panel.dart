@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/db/app_database.dart';
+import '../../core/l10n/app_strings.dart' as l10n;
 import '../../data/innertube/innertube_client.dart';
 import '../../player/player_controller.dart';
 import '../theme/metro_theme.dart';
@@ -14,21 +15,21 @@ enum SearchMode { songs, title, artists, albums, videos, playlists }
 
 extension SearchModeExt on SearchMode {
   String get label => switch (this) {
-        SearchMode.songs => 'Треки',
-        SearchMode.title => 'Название',
-        SearchMode.artists => 'Артисты',
-        SearchMode.albums => 'Альбомы',
-        SearchMode.videos => 'Видео',
-        SearchMode.playlists => 'Плейлисты',
+        SearchMode.songs => l10n.tr('Tracks', 'Треки'),
+        SearchMode.title => l10n.tr('Title', 'Название'),
+        SearchMode.artists => l10n.tr('Artists', 'Артисты'),
+        SearchMode.albums => l10n.tr('Albums', 'Альбомы'),
+        SearchMode.videos => l10n.tr('Videos', 'Видео'),
+        SearchMode.playlists => l10n.tr('Playlists', 'Плейлисты'),
       };
 
   String get hint => switch (this) {
-        SearchMode.songs => 'Поиск треков…',
-        SearchMode.title => 'Поиск по названию трека…',
-        SearchMode.artists => 'Поиск по артисту…',
-        SearchMode.albums => 'Поиск альбомов…',
-        SearchMode.videos => 'Поиск видео и ремиксов…',
-        SearchMode.playlists => 'Поиск плейлистов…',
+        SearchMode.songs => l10n.tr('Search tracks…', 'Поиск треков…'),
+        SearchMode.title => l10n.tr('Search by track title…', 'Поиск по названию трека…'),
+        SearchMode.artists => l10n.tr('Search by artist…', 'Поиск по артисту…'),
+        SearchMode.albums => l10n.tr('Search albums…', 'Поиск альбомов…'),
+        SearchMode.videos => l10n.tr('Search videos and remixes…', 'Поиск видео и ремиксов…'),
+        SearchMode.playlists => l10n.tr('Search playlists…', 'Поиск плейлистов…'),
       };
 
   IconData get icon => switch (this) {
@@ -467,7 +468,10 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _loadingMore = false);
-      widget.toast.show('Ошибка загрузки страницы: $e', isError: true);
+      widget.toast.show(
+          l10n.tr('Page load error: $e', 'Ошибка загрузки страницы: $e'),
+          isError: true,
+        );
     }
   }
 
@@ -546,7 +550,10 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _loadingMore = false);
-      widget.toast.show('Ошибка загрузки страницы: $e', isError: true);
+      widget.toast.show(
+          l10n.tr('Page load error: $e', 'Ошибка загрузки страницы: $e'),
+          isError: true,
+        );
     }
   }
 
@@ -659,9 +666,9 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           _chipGroup(
-            label: 'ИСТОЧНИК',
+            label: l10n.tr('SOURCE', 'ИСТОЧНИК'),
             children: [
-              _filterChip('Везде', _source == SearchSource.all, () {
+              _filterChip(l10n.tr('All', 'Везде'), _source == SearchSource.all, () {
                 setState(() => _source = SearchSource.all);
                 _notifyExtraFilters();
                 if (_activeQuery.isNotEmpty) _runRemoteSearch(_activeQuery);
@@ -671,7 +678,7 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
                 _notifyExtraFilters();
                 if (_activeQuery.isNotEmpty) _runRemoteSearch(_activeQuery);
               }),
-              _filterChip('Библиотека', _source == SearchSource.library, () {
+              _filterChip(l10n.tr('Library', 'Библиотека'), _source == SearchSource.library, () {
                 setState(() {
                   _source = SearchSource.library;
                   _suggestions = const [];
@@ -683,21 +690,21 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
           ),
           if (showDuration)
             _chipGroup(
-              label: 'ДЛИТ.',
+              label: l10n.tr('DURATION', 'ДЛИТ.'),
               children: [
-                _filterChip('Любая', _duration == DurationFilter.any, () {
+                _filterChip(l10n.tr('Any', 'Любая'), _duration == DurationFilter.any, () {
                   setState(() => _duration = DurationFilter.any);
                   _notifyExtraFilters();
                 }),
-                _filterChip('< 2м', _duration == DurationFilter.short, () {
+                _filterChip(l10n.tr('< 2m', '< 2м'), _duration == DurationFilter.short, () {
                   setState(() => _duration = DurationFilter.short);
                   _notifyExtraFilters();
                 }),
-                _filterChip('2–5м', _duration == DurationFilter.medium, () {
+                _filterChip(l10n.tr('2–5m', '2–5м'), _duration == DurationFilter.medium, () {
                   setState(() => _duration = DurationFilter.medium);
                   _notifyExtraFilters();
                 }),
-                _filterChip('> 5м', _duration == DurationFilter.long, () {
+                _filterChip(l10n.tr('> 5m', '> 5м'), _duration == DurationFilter.long, () {
                   setState(() => _duration = DurationFilter.long);
                   _notifyExtraFilters();
                 }),
@@ -705,21 +712,21 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
             ),
           if (showDuration)
             _chipGroup(
-              label: 'СОРТ.',
+              label: l10n.tr('SORT', 'СОРТ.'),
               children: [
-                _filterChip('Релевант.', _sort == SearchSort.relevance, () {
+                _filterChip(l10n.tr('Relevance', 'Релевант.'), _sort == SearchSort.relevance, () {
                   setState(() => _sort = SearchSort.relevance);
                   _notifyExtraFilters();
                 }),
-                _filterChip('Длительн.', _sort == SearchSort.duration, () {
+                _filterChip(l10n.tr('Duration', 'Длительн.'), _sort == SearchSort.duration, () {
                   setState(() => _sort = SearchSort.duration);
                   _notifyExtraFilters();
                 }),
-                _filterChip('Название', _sort == SearchSort.title, () {
+                _filterChip(l10n.tr('Title', 'Название'), _sort == SearchSort.title, () {
                   setState(() => _sort = SearchSort.title);
                   _notifyExtraFilters();
                 }),
-                _filterChip('Артист', _sort == SearchSort.artist, () {
+                _filterChip(l10n.tr('Artist', 'Артист'), _sort == SearchSort.artist, () {
                   setState(() => _sort = SearchSort.artist);
                   _notifyExtraFilters();
                 }),
@@ -731,7 +738,7 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
               color: colors.surface,
               hoverColor: colors.surfaceHover,
               border: Border.all(color: colors.outline, width: 1),
-              tooltip: 'Сбросить фильтры',
+              tooltip: l10n.tr('Reset filters', 'Сбросить фильтры'),
               padding: const EdgeInsets.symmetric(horizontal: 6),
               onTap: _resetExtraFilters,
               child: Row(
@@ -739,7 +746,7 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
                 children: [
                   Icon(Icons.filter_alt_off_outlined, size: 14, color: colors.primary),
                   const SizedBox(width: 4),
-                  Text('Сброс', style: TextStyle(fontSize: 11, color: colors.primary)),
+                  Text(l10n.tr('Reset', 'Сброс'), style: TextStyle(fontSize: 11, color: colors.primary)),
                 ],
               ),
             ),
@@ -865,7 +872,7 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Text(
-                    'БИБЛИОТЕКА · ${localTracks.length}',
+                    '${l10n.tr("LIBRARY", "БИБЛИОТЕКА")} · ${localTracks.length}',
                     style: monoStyle(fontSize: 10, color: colors.onSurfaceVariant),
                   ),
                 ),
@@ -921,7 +928,10 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Фильтры скрыли все результаты на этой странице',
+                            l10n.tr(
+                  'Filters hid all results on this page',
+                  'Фильтры скрыли все результаты на этой странице',
+                ),
                             style: TextStyle(fontSize: 12, color: colors.onSurface),
                           ),
                         ),
@@ -933,7 +943,7 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
                           onTap: _resetExtraFilters,
                           child: Center(
                             child: Text(
-                              'Сбросить',
+                              l10n.tr('Reset', 'Сбросить'),
                               style: TextStyle(fontSize: 12, color: colors.onPrimary),
                             ),
                           ),
@@ -1000,10 +1010,10 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('ИСТОРИЯ', style: monoStyle(fontSize: 10, color: colors.onSurfaceVariant)),
+                Text(l10n.tr('HISTORY', 'ИСТОРИЯ'), style: monoStyle(fontSize: 10, color: colors.onSurfaceVariant)),
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  tooltip: 'Очистить историю',
+                  tooltip: l10n.tr('Clear history', 'Очистить историю'),
                   icon: Icon(Icons.delete_sweep_outlined,
                       size: 16, color: colors.onSurfaceVariant),
                   onPressed: widget.db.clearSearchHistory,
@@ -1078,7 +1088,7 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
           child: Row(
             children: [
               IconButton(
-                tooltip: 'Назад',
+                tooltip: l10n.tr('Back', 'Назад'),
                 icon: Icon(Icons.arrow_back, color: colors.onSurface),
                 onPressed: () {
                   _reqGen++;
@@ -1118,7 +1128,7 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
                 ),
               ),
               IconButton(
-                tooltip: 'Перемешать',
+                tooltip: l10n.tr('Shuffle', 'Перемешать'),
                 icon: Icon(Icons.shuffle, size: 20, color: colors.onSurfaceVariant),
                 onPressed: allLoaded.isEmpty
                     ? null
@@ -1129,7 +1139,7 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
                       },
               ),
               IconButton(
-                tooltip: 'Играть всё',
+                tooltip: l10n.tr('Play all', 'Играть всё'),
                 icon: Icon(Icons.play_arrow, size: 24, color: colors.primary),
                 onPressed: allLoaded.isEmpty
                     ? null
@@ -1246,7 +1256,9 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
                 final isSub = snap.data ?? false;
                 return IconButton(
                   visualDensity: VisualDensity.compact,
-                  tooltip: isSub ? 'Отписаться' : 'Подписаться',
+                  tooltip: isSub
+                      ? l10n.tr('Unsubscribe', 'Отписаться')
+                      : l10n.tr('Subscribe', 'Подписаться'),
                   icon: Icon(
                     isSub ? Icons.check_circle_outline : Icons.person_add_outlined,
                     size: 19,
@@ -1265,7 +1277,9 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
                           .catchError((_) => false);
                     }
                     widget.toast.show(
-                      subscribed ? 'Подписка: ${e.title}' : 'Отписка: ${e.title}',
+                      subscribed
+                          ? l10n.tr('Subscribed: ${e.title}', 'Подписка: ${e.title}')
+                          : l10n.tr('Unsubscribed: ${e.title}', 'Отписка: ${e.title}'),
                     );
                   },
                 );
@@ -1304,21 +1318,25 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
                   style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
                 ),
               const SizedBox(height: kGutterSm),
-              _sheetAction(ctx, Icons.equalizer, 'Эквалайзер трека', () => widget.onOpenEq(tr)),
+              _sheetAction(ctx, Icons.equalizer, l10n.tr('Track equalizer', 'Эквалайзер трека'), () => widget.onOpenEq(tr)),
               const SizedBox(height: kGutterXs),
-              _sheetAction(ctx, Icons.queue_play_next, 'Далее в очередь', () {
+              _sheetAction(ctx, Icons.queue_play_next, l10n.tr('Next in queue', 'Далее в очередь'), () {
                 widget.player.insertNext(tr);
-                widget.toast.show('Добавлено далее: ${tr.title}');
+                widget.toast.show(
+                  l10n.tr('Queued next: ${tr.title}', 'Добавлено далее: ${tr.title}'),
+                );
               }),
               const SizedBox(height: kGutterXs),
-              _sheetAction(ctx, Icons.playlist_add, 'В плейлист', () {
+              _sheetAction(ctx, Icons.playlist_add, l10n.tr('Add to playlist', 'В плейлист'), () {
                 widget.onAddTrackToPlaylist(tr);
               }),
               const SizedBox(height: kGutterXs),
               _sheetAction(
                 ctx,
                 liked ? Icons.favorite : Icons.favorite_border,
-                liked ? 'Убрать из любимого' : 'В любимое',
+                liked
+                  ? l10n.tr('Remove from favorites', 'Убрать из любимого')
+                  : l10n.tr('Add to favorites', 'В любимое'),
                 () => widget.onToggleLike(tr),
               ),
             ],
@@ -1422,7 +1440,9 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
             ],
             IconButton(
               visualDensity: VisualDensity.compact,
-              tooltip: liked ? 'Убрать из любимого' : 'В любимое',
+              tooltip: liked
+                  ? l10n.tr('Remove from favorites', 'Убрать из любимого')
+                  : l10n.tr('Add to favorites', 'В любимое'),
               icon: Icon(
                 liked ? Icons.favorite : Icons.favorite_border,
                 size: 18,
@@ -1432,7 +1452,7 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
             ),
             IconButton(
               visualDensity: VisualDensity.compact,
-              tooltip: 'Действия',
+              tooltip: l10n.tr('Actions', 'Действия'),
               icon: Icon(Icons.more_horiz, size: 18, color: colors.onSurfaceVariant),
               onPressed: () => _openTrackMenu(tr),
             ),
@@ -1462,7 +1482,7 @@ class _MetroSearchPanelState extends State<MetroSearchPanel> {
             ),
           ),
           IconButton(
-            tooltip: 'Повторить',
+            tooltip: l10n.tr('Retry', 'Повторить'),
             icon: Icon(Icons.refresh, color: colors.primary, size: 20),
             onPressed: onRetry,
           ),

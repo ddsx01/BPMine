@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/app_strings.dart';
 import '../theme/metro_theme.dart';
 
 /// Minimalist flat Windows 8 / Metro pagination bar (`0px` corners, crisp borders,
@@ -52,7 +53,7 @@ class MetroPager extends StatelessWidget {
               if (safeTotal > 2) ...[
                 _iconTile(
                   icon: Icons.first_page,
-                  tooltip: 'Первая страница',
+                  tooltip: tr('First page', 'Первая страница'),
                   enabled: canPrev,
                   onTap: () => onPageChanged(0),
                 ),
@@ -60,7 +61,7 @@ class MetroPager extends StatelessWidget {
               ],
               _iconTile(
                 icon: Icons.chevron_left,
-                tooltip: 'Предыдущая страница',
+                tooltip: tr('Previous page', 'Предыдущая страница'),
                 enabled: canPrev,
                 onTap: () => onPageChanged(safePage - 1),
               ),
@@ -90,7 +91,7 @@ class MetroPager extends StatelessWidget {
                 const SizedBox(width: 4),
                 _iconTile(
                   icon: Icons.last_page,
-                  tooltip: 'Последняя страница',
+                  tooltip: tr('Last page', 'Последняя страница'),
                   enabled: canNextLocal && !isLoading,
                   onTap: () => onPageChanged(safeTotal - 1),
                 ),
@@ -117,7 +118,7 @@ class MetroPager extends StatelessWidget {
           height: 30,
           color: active ? colors.primary : colors.surfaceVariant,
           hoverColor: active ? colors.primary : colors.surfaceHover,
-          semanticLabel: 'Страница ${i + 1}',
+          semanticLabel: tr('Page ${i + 1}', 'Страница ${i + 1}'),
           onTap: (active || isLoading) ? null : () => onPageChanged(i),
           child: Center(
             child: Text(
@@ -184,7 +185,7 @@ class MetroPager extends StatelessWidget {
       height: 30,
       color: colors.surfaceVariant,
       hoverColor: colors.surfaceHover,
-      tooltip: 'Следующая страница',
+      tooltip: tr('Next page', 'Следующая страница'),
       onTap: enabled ? onTap : null,
       child: Center(
         child: isLoading

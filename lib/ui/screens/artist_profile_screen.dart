@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/db/app_database.dart';
+import '../../core/l10n/app_strings.dart' as l10n;
 import '../../data/innertube/innertube_client.dart';
 import '../../player/player_controller.dart';
 import '../theme/metro_theme.dart';
@@ -138,7 +139,11 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
           .setArtistSubscription(browseId, subscribe: subscribed)
           .catchError((_) => false);
     }
-    widget.toast.show(subscribed ? 'Подписка: $name' : 'Отписка: $name');
+    widget.toast.show(
+        subscribed
+            ? l10n.tr('Subscribed: $name', 'Подписка: $name')
+            : l10n.tr('Unsubscribed: $name', 'Отписка: $name'),
+      );
   }
 
   Future<void> _loadNextTrackPage() async {
@@ -181,7 +186,10 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _loadingMoreTracks = false);
-      widget.toast.show('Ошибка загрузки страницы: $e', isError: true);
+      widget.toast.show(
+        l10n.tr('Page load error: $e', 'Ошибка загрузки страницы: $e'),
+        isError: true,
+      );
     }
   }
 
@@ -256,7 +264,10 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _loadingMoreTracks = false);
-      widget.toast.show('Ошибка загрузки страницы: $e', isError: true);
+      widget.toast.show(
+        l10n.tr('Page load error: $e', 'Ошибка загрузки страницы: $e'),
+        isError: true,
+      );
     }
   }
 
@@ -408,7 +419,7 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
                 child: Row(
                   children: [
                     IconButton(
-                      tooltip: 'Назад',
+                      tooltip: l10n.tr('Back', 'Назад'),
                       icon: Icon(Icons.arrow_back, color: colors.onSurface),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
@@ -449,7 +460,7 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
                                 height: 34,
                                 color: colors.primary,
                                 hoverColor: colors.surfaceHover,
-                                tooltip: 'Играть',
+                                tooltip: l10n.tr('Play', 'Играть'),
                                 onTap: allTracks.isEmpty
                                     ? null
                                     : () => widget.player.playQueue(allTracks, 0),
@@ -479,8 +490,8 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
                                       width: 1,
                                     ),
                                     tooltip: isSub
-                                        ? 'Вы подписаны (нажмите, чтобы отписаться)'
-                                        : 'Подписаться',
+                                        ? l10n.tr('Subscribed (tap to unsubscribe)', 'Вы подписаны (нажмите, чтобы отписаться)')
+                                        : l10n.tr('Subscribe', 'Подписаться'),
                                     onTap: () => _toggleSubscribe(name, activeId, subtitle, thumb),
                                     child: Center(
                                       child: MetroIconSwap(
@@ -498,7 +509,7 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
                                 color: colors.surface,
                                 hoverColor: colors.surfaceHover,
                                 border: Border.all(color: colors.outline, width: 1),
-                                tooltip: 'Перемешать',
+                                tooltip: l10n.tr('Shuffle', 'Перемешать'),
                                 onTap: allTracks.isEmpty
                                     ? null
                                     : () {
@@ -513,7 +524,7 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
                                 color: colors.surface,
                                 hoverColor: colors.surfaceHover,
                                 border: Border.all(color: colors.outline, width: 1),
-                                tooltip: 'Волна по артисту',
+                                tooltip: l10n.tr('Artist wave', 'Волна по артисту'),
                                 onTap: allTracks.isEmpty
                                     ? null
                                     : () => widget.onStartWave(allTracks.first),
@@ -529,7 +540,7 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
                                     color: _showBio ? colors.primary : colors.outline,
                                     width: 1,
                                   ),
-                                  tooltip: 'Об артисте',
+                                  tooltip: l10n.tr('About artist', 'Об артисте'),
                                   onTap: () => setState(() => _showBio = !_showBio),
                                   child: Icon(
                                     Icons.info_outline,
@@ -555,11 +566,11 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
   Widget _buildTabs() {
     final profile = _profile;
     final tabs = <(_ArtistTab, String, IconData)>[
-      (_ArtistTab.tracks, 'Треки', Icons.music_note_outlined),
+      (_ArtistTab.tracks, l10n.tr('Tracks', 'Треки'), Icons.music_note_outlined),
       if (profile != null && profile.albums.isNotEmpty)
-        (_ArtistTab.albums, 'Альбомы (${profile.albums.length})', Icons.album_outlined),
+        (_ArtistTab.albums, '${l10n.tr("Albums", "Альбомы")} (${profile.albums.length})', Icons.album_outlined),
       if (profile != null && profile.relatedArtists.isNotEmpty)
-        (_ArtistTab.related, 'Похожие (${profile.relatedArtists.length})', Icons.people_outline),
+        (_ArtistTab.related, '${l10n.tr("Related", "Похожие")} (${profile.relatedArtists.length})', Icons.people_outline),
     ];
 
     return SizedBox(
@@ -825,7 +836,7 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
           child: Row(
             children: [
               IconButton(
-                tooltip: 'К альбомам',
+                tooltip: l10n.tr('Back to albums', 'К альбомам'),
                 icon: Icon(Icons.arrow_back, color: colors.onSurface),
                 onPressed: () {
                   _albumGen++;
@@ -865,7 +876,7 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
                 ),
               ),
               IconButton(
-                tooltip: 'Перемешать',
+                tooltip: l10n.tr('Shuffle', 'Перемешать'),
                 icon: Icon(Icons.shuffle, size: 20, color: colors.onSurfaceVariant),
                 onPressed: allTracks.isEmpty
                     ? null
@@ -875,7 +886,7 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
                       },
               ),
               IconButton(
-                tooltip: 'Играть всё',
+                tooltip: l10n.tr('Play all', 'Играть всё'),
                 icon: Icon(Icons.play_arrow, size: 24, color: colors.primary),
                 onPressed: allTracks.isEmpty ? null : () => widget.player.playQueue(allTracks, 0),
               ),
@@ -989,7 +1000,9 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
             ],
             IconButton(
               visualDensity: VisualDensity.compact,
-              tooltip: liked ? 'Убрать из любимого' : 'В любимое',
+              tooltip: liked
+                  ? l10n.tr('Remove from favorites', 'Убрать из любимого')
+                  : l10n.tr('Add to favorites', 'В любимое'),
               icon: Icon(
                 liked ? Icons.favorite : Icons.favorite_border,
                 size: 18,
@@ -999,7 +1012,7 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
             ),
             IconButton(
               visualDensity: VisualDensity.compact,
-              tooltip: 'Действия',
+              tooltip: l10n.tr('Actions', 'Действия'),
               icon: Icon(Icons.more_horiz, size: 18, color: colors.onSurfaceVariant),
               onPressed: () {
                 showModalBottomSheet<void>(
@@ -1043,7 +1056,7 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
                                 Icon(Icons.equalizer, size: 18, color: colors.onSurface),
                                 const SizedBox(width: kGutterSm),
                                 Text(
-                                  'Эквалайзер трека',
+                                  l10n.tr('Track equalizer', 'Эквалайзер трека'),
                                   style: TextStyle(fontSize: 14, color: colors.onSurface),
                                 ),
                               ],
@@ -1058,14 +1071,16 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
                             onTap: () {
                               Navigator.of(ctx).pop();
                               widget.player.insertNext(tr);
-                              widget.toast.show('Добавлено далее: ${tr.title}');
+                              widget.toast.show(
+                                l10n.tr('Queued next: ${tr.title}', 'Добавлено далее: ${tr.title}'),
+                              );
                             },
                             child: Row(
                               children: [
                                 Icon(Icons.queue_play_next, size: 18, color: colors.onSurface),
                                 const SizedBox(width: kGutterSm),
                                 Text(
-                                  'Далее в очередь',
+                                  l10n.tr('Next in queue', 'Далее в очередь'),
                                   style: TextStyle(fontSize: 14, color: colors.onSurface),
                                 ),
                               ],
@@ -1086,7 +1101,7 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
                                 Icon(Icons.playlist_add, size: 18, color: colors.onSurface),
                                 const SizedBox(width: kGutterSm),
                                 Text(
-                                  'В плейлист',
+                                  l10n.tr('Add to playlist', 'В плейлист'),
                                   style: TextStyle(fontSize: 14, color: colors.onSurface),
                                 ),
                               ],
@@ -1126,7 +1141,7 @@ class _ArtistProfileScreenState extends State<ArtistProfileScreen> {
               ),
             ),
             IconButton(
-              tooltip: 'Повторить',
+              tooltip: l10n.tr('Retry', 'Повторить'),
               icon: Icon(Icons.refresh, color: colors.primary),
               onPressed: onRetry,
             ),

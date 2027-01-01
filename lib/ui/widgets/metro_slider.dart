@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/app_strings.dart';
 import '../theme/metro_theme.dart';
 
 /// Precision flat Metro slider with hover/drag-reactive rectangular thumb,
@@ -83,7 +84,7 @@ class _MetroSliderState extends State<MetroSlider> {
               visualDensity: VisualDensity.compact,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-              tooltip: 'Уменьшить',
+              tooltip: tr('Decrease', 'Уменьшить'),
               icon: Icon(Icons.remove, size: 16, color: colors.onSurfaceVariant),
               onPressed: () => widget.onChanged((widget.value - widget.step).clamp(widget.min, widget.max)),
             ),
@@ -151,13 +152,13 @@ class _MetroSliderState extends State<MetroSlider> {
               visualDensity: VisualDensity.compact,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-              tooltip: 'Увеличить',
+              tooltip: tr('Increase', 'Увеличить'),
               icon: Icon(Icons.add, size: 16, color: colors.onSurfaceVariant),
               onPressed: () => widget.onChanged((widget.value + widget.step).clamp(widget.min, widget.max)),
             ),
             const SizedBox(width: 4),
             Tooltip(
-              message: widget.defaultValue != null ? 'Сбросить' : '',
+              message: widget.defaultValue != null ? tr('Reset', 'Сбросить') : '',
               child: MouseRegion(
                 cursor: widget.defaultValue != null
                     ? SystemMouseCursors.click

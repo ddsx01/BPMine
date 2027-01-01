@@ -115,13 +115,13 @@ void main() {
       await tester.pumpWidget(buildApp());
       await tester.pump();
 
-      expect(find.text('Моя волна'), findsOneWidget);
-      expect(find.text('По вкусу'), findsOneWidget);
-      expect(find.text('Последнее'), findsOneWidget);
-      expect(find.text('По жанру'), findsOneWidget);
+      expect(find.text('My Wave'), findsOneWidget);
+      expect(find.text('Your taste'), findsOneWidget);
+      expect(find.text('Recent'), findsOneWidget);
+      expect(find.text('By genre'), findsOneWidget);
 
       // Expand genre grid
-      await tester.tap(find.text('По жанру'));
+      await tester.tap(find.text('By genre'));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Synthwave'), findsOneWidget);
       expect(find.text('Lo-Fi'), findsOneWidget);
@@ -131,7 +131,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       await tester.pumpWidget(buildApp());
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Моя волна'), findsOneWidget);
+      expect(find.text('My Wave'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

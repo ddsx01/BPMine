@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/app_strings.dart';
+
 class GenrePreset {
   final String id;
   final String name;
+  final String? nameRu;
   final String query;
   final IconData icon;
   final Color color;
@@ -10,10 +13,13 @@ class GenrePreset {
   const GenrePreset({
     required this.id,
     required this.name,
+    this.nameRu,
     required this.query,
     required this.icon,
     required this.color,
   });
+
+  String get displayName => AppStrings.isRu ? (nameRu ?? name) : name;
 }
 
 const kMusicGenres = <GenrePreset>[
@@ -31,6 +37,6 @@ const kMusicGenres = <GenrePreset>[
   GenrePreset(id: 'jazz', name: 'Jazz', query: 'smooth jazz music', icon: Icons.piano_outlined, color: Color(0xFFB7950B)),
   GenrePreset(id: 'classical', name: 'Classical', query: 'classical instrumental music', icon: Icons.music_note_outlined, color: Color(0xFF8E44AD)),
   GenrePreset(id: 'pop', name: 'Pop', query: 'top pop music', icon: Icons.star_outline, color: Color(0xFFE91E63)),
-  GenrePreset(id: 'energy', name: 'Энергия', query: 'workout high energy music', icon: Icons.fitness_center, color: Color(0xFFF44336)),
-  GenrePreset(id: 'focus', name: 'Фокус', query: 'deep focus instrumental', icon: Icons.center_focus_strong_outlined, color: Color(0xFF26A69A)),
+  GenrePreset(id: 'energy', name: 'Energy', nameRu: 'Энергия', query: 'workout high energy music', icon: Icons.fitness_center, color: Color(0xFFF44336)),
+  GenrePreset(id: 'focus', name: 'Focus', nameRu: 'Фокус', query: 'deep focus instrumental', icon: Icons.center_focus_strong_outlined, color: Color(0xFF26A69A)),
 ];

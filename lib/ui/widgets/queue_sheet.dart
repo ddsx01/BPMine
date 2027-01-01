@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/app_strings.dart' as l10n;
 import '../../data/innertube/innertube_client.dart';
 import '../../player/player_controller.dart';
 import '../theme/metro_theme.dart';
@@ -75,12 +76,12 @@ class _QueueSheet extends StatelessWidget {
                             ),
                           ),
                           IconButton(
-                            tooltip: 'Перемешать',
+                            tooltip: l10n.tr('Shuffle', 'Перемешать'),
                             icon: Icon(Icons.shuffle, size: 20, color: colors.onSurface),
                             onPressed: player.shuffle,
                           ),
                           IconButton(
-                            tooltip: 'Очистить очередь',
+                            tooltip: l10n.tr('Clear queue', 'Очистить очередь'),
                             icon: Icon(
                               Icons.delete_sweep_outlined,
                               size: 20,
@@ -89,7 +90,7 @@ class _QueueSheet extends StatelessWidget {
                             onPressed: player.clearQueueExceptCurrent,
                           ),
                           IconButton(
-                            tooltip: 'Закрыть',
+                            tooltip: l10n.tr('Close', 'Закрыть'),
                             icon: Icon(Icons.close, size: 20, color: colors.onSurface),
                             onPressed: () => Navigator.of(context).pop(),
                           ),
@@ -101,7 +102,7 @@ class _QueueSheet extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(vertical: 32),
                           child: Center(
                             child: Text(
-                              'Очередь пуста',
+                              l10n.tr('Queue is empty', 'Очередь пуста'),
                               style: TextStyle(color: colors.onSurfaceVariant),
                             ),
                           ),
@@ -176,7 +177,7 @@ class _QueueSheet extends StatelessWidget {
                                       ),
                                       IconButton(
                                         visualDensity: VisualDensity.compact,
-                                        tooltip: 'EQ для трека',
+                                        tooltip: l10n.tr('Track EQ', 'EQ для трека'),
                                         icon: Icon(Icons.equalizer, size: 18, color: subFg),
                                         onPressed: () => showEqualizerSheet(
                                           context: ctx,
@@ -187,13 +188,13 @@ class _QueueSheet extends StatelessWidget {
                                       ),
                                       IconButton(
                                         visualDensity: VisualDensity.compact,
-                                        tooltip: 'В плейлист',
+                                        tooltip: l10n.tr('Add to playlist', 'В плейлист'),
                                         icon: Icon(Icons.playlist_add, size: 18, color: subFg),
                                         onPressed: () => onAddToPlaylist(tr),
                                       ),
                                       IconButton(
                                         visualDensity: VisualDensity.compact,
-                                        tooltip: 'Убрать',
+                                        tooltip: l10n.tr('Remove', 'Убрать'),
                                         icon: Icon(Icons.close, size: 16, color: subFg),
                                         onPressed: () => player.removeFromQueue(idx),
                                       ),

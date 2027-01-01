@@ -5,8 +5,11 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+import 'l10n/app_strings.dart';
+
 class AppConfig {
   final String themeMode; // "dark" | "light"
+  final String locale; // "en" | "ru"
   final int accentColor;
   final bool useDynamicAccent;
   final int audioCacheMaxBytes;
@@ -33,6 +36,7 @@ class AppConfig {
 
   const AppConfig({
     this.themeMode = 'dark',
+    this.locale = 'en',
     this.accentColor = 0xFF1BA1E2,
     this.useDynamicAccent = false,
     this.audioCacheMaxBytes = 2 * 1024 * 1024 * 1024, // 2 GiB
@@ -62,6 +66,7 @@ class AppConfig {
 
   AppConfig copyWith({
     String? themeMode,
+    String? locale,
     int? accentColor,
     bool? useDynamicAccent,
     int? audioCacheMaxBytes,
@@ -88,6 +93,7 @@ class AppConfig {
   }) {
     return AppConfig(
       themeMode: themeMode ?? this.themeMode,
+      locale: locale ?? this.locale,
       accentColor: accentColor ?? this.accentColor,
       useDynamicAccent: useDynamicAccent ?? this.useDynamicAccent,
       audioCacheMaxBytes: audioCacheMaxBytes ?? this.audioCacheMaxBytes,
@@ -116,6 +122,7 @@ class AppConfig {
 
   Map<String, dynamic> toJson() => {
         'theme_mode': themeMode,
+        'locale': locale,
         'accent_color': accentColor,
         'use_dynamic_accent': useDynamicAccent,
         'audio_cache_max_bytes': audioCacheMaxBytes,
@@ -167,6 +174,7 @@ class AppConfig {
 
     return AppConfig(
       themeMode: (json['theme_mode'] as String?) ?? 'dark',
+      locale: (json['locale'] as String?) ?? 'en',
       accentColor: (json['accent_color'] as num?)?.toInt() ?? 0xFF1BA1E2,
       useDynamicAccent: (json['use_dynamic_accent'] as bool?) ?? false,
       audioCacheMaxBytes:
@@ -196,7 +204,9 @@ class AppConfig {
 }
 
 class ConfigStore extends ChangeNotifier {
-  ConfigStore(this._configDir, this._config);
+  ConfigStore(this._configDir, this._config) {
+    AppStrings.setLocale(AppLocale.fromCode(_config.locale));
+  }
 
   final String _configDir;
   AppConfig _config;
@@ -230,6 +240,7 @@ class ConfigStore extends ChangeNotifier {
 
   Future<void> update(AppConfig Function(AppConfig current) fn) async {
     _config = fn(_config);
+    AppStrings.setLocale(AppLocale.fromCode(_config.locale));
     notifyListeners();
     _dirty = true;
     final completer = _pendingSave ??= Completer<void>();

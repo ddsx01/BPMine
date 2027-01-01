@@ -76,11 +76,11 @@ void main() {
 
     expect(find.text('PAGE_WAVE'), findsOneWidget);
 
-    await tester.tap(find.bySemanticsLabel('Библиотека'));
+    await tester.tap(find.bySemanticsLabel('Library'));
     await tester.pumpAndSettle();
     expect(find.text('PAGE_LIBRARY'), findsOneWidget);
 
-    await tester.tap(find.bySemanticsLabel('Настройки'));
+    await tester.tap(find.bySemanticsLabel('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('PAGE_SETTINGS'), findsOneWidget);
 
@@ -108,10 +108,10 @@ void main() {
     );
 
     expect(find.text('50%'), findsOneWidget);
-    await tester.tap(find.byTooltip('Увеличить'));
+    await tester.tap(find.byTooltip('Increase'));
     await tester.pump();
     expect(find.text('60%'), findsOneWidget);
-    await tester.tap(find.byTooltip('Уменьшить'));
+    await tester.tap(find.byTooltip('Decrease'));
     await tester.pump();
     expect(find.text('50%'), findsOneWidget);
   });
@@ -161,16 +161,16 @@ void main() {
     expect(find.text('2'), findsOneWidget);
     expect(find.text('+'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Следующая страница'));
+    await tester.tap(find.byTooltip('Next page'));
     await tester.pump();
     expect(page, 1);
     expect(loadMoreCalls, 0);
 
-    await tester.tap(find.byTooltip('Следующая страница'));
+    await tester.tap(find.byTooltip('Next page'));
     await tester.pump();
     expect(loadMoreCalls, 1);
 
-    await tester.tap(find.byTooltip('Предыдущая страница'));
+    await tester.tap(find.byTooltip('Previous page'));
     await tester.pump();
     expect(page, 0);
 
@@ -188,7 +188,7 @@ void main() {
         ),
       ),
     );
-    expect(find.byTooltip('Следующая страница'), findsNothing);
+    expect(find.byTooltip('Next page'), findsNothing);
   });
 
   test('filterAndSortTracks filters by title, duration, and sorts properly', () {

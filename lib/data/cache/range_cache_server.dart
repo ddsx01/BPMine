@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/l10n/app_strings.dart';
 import '../../core/log_buffer.dart';
 import '../stream/stream_resolver.dart';
 import '../stream/webview_ejs_solver.dart';
@@ -141,9 +142,9 @@ class RangeCacheServer extends ChangeNotifier {
   String get formattedThroughput {
     if (_ewmaBytesPerSec <= 0) return '—';
     if (_ewmaBytesPerSec < 1024 * 1024) {
-      return '${(_ewmaBytesPerSec / 1024).round()} КБ/с';
+      return '${(_ewmaBytesPerSec / 1024).round()} ${tr('KB/s', 'КБ/с')}';
     }
-    return '${(_ewmaBytesPerSec / (1024 * 1024)).toStringAsFixed(1)} МБ/с';
+    return '${(_ewmaBytesPerSec / (1024 * 1024)).toStringAsFixed(1)} ${tr('MB/s', 'МБ/с')}';
   }
 
   @visibleForTesting

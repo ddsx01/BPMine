@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/db/app_database.dart';
+import '../../core/l10n/app_strings.dart' as l10n;
 import '../../data/innertube/innertube_client.dart';
 import '../../player/player_controller.dart';
 import '../theme/genres.dart';
@@ -198,14 +199,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   String _viewTitle() => switch (_view) {
-        _LibraryView.menu => 'Библиотека',
-        _LibraryView.favorites => 'Любимое',
-        _LibraryView.genres => 'Жанры',
-        _LibraryView.albums => 'Альбомы',
-        _LibraryView.playlists => 'Плейлисты',
-        _LibraryView.artists => 'Подписки',
-        _LibraryView.all => 'Все треки',
-        _LibraryView.local => 'Локальные',
+        _LibraryView.menu => l10n.tr('Library', 'Библиотека'),
+        _LibraryView.favorites => l10n.tr('Favorites', 'Любимое'),
+        _LibraryView.genres => l10n.tr('Genres', 'Жанры'),
+        _LibraryView.albums => l10n.tr('Albums', 'Альбомы'),
+        _LibraryView.playlists => l10n.tr('Playlists', 'Плейлисты'),
+        _LibraryView.artists => l10n.tr('Subscriptions', 'Подписки'),
+        _LibraryView.all => l10n.tr('All tracks', 'Все треки'),
+        _LibraryView.local => l10n.tr('Local', 'Локальные'),
       };
 
   void _cycleSort() {
@@ -248,7 +249,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Future<void> _startSubscriptionsMix() async {
     if (_mixLoading) return;
     if (widget.subscribedArtists.isEmpty) {
-      widget.toast.show('Сначала подпишитесь на артистов');
+      widget.toast.show(
+        l10n.tr('Subscribe to artists first', 'Сначала подпишитесь на артистов'),
+      );
       return;
     }
     setState(() => _mixLoading = true);
@@ -264,15 +267,23 @@ class _LibraryScreenState extends State<LibraryScreen> {
       }
       if (!mounted) return;
       if (collected.isEmpty) {
-        widget.toast.show('Не удалось собрать микс подписок', isError: true);
+        widget.toast.show(
+          l10n.tr('Could not build subscriptions mix', 'Не удалось собрать микс подписок'),
+          isError: true,
+        );
       } else {
         collected.shuffle();
         widget.player.playQueue(collected, 0);
         widget.onOpenPlayer();
-        widget.toast.show('Микс подписок: ${collected.length} тр.');
+        widget.toast.show(
+          l10n.tr(
+            'Subscriptions mix: ${collected.length} tracks',
+            'Микс подписок: ${collected.length} тр.',
+          ),
+        );
       }
     } catch (e) {
-      if (mounted) widget.toast.show('Ошибка микса: $e', isError: true);
+      if (mounted) widget.toast.show(l10n.tr('Mix error: $e', 'Ошибка микса: $e'), isError: true);
     } finally {
       if (mounted) setState(() => _mixLoading = false);
     }
@@ -300,7 +311,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Импорт плейлиста YouTube',
+                  l10n.tr('Import YouTube playlist', 'Импорт плейлиста YouTube'),
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w400, color: colors.onSurface),
                 ),
                 const SizedBox(height: kGutterSm),
@@ -309,7 +320,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   autofocus: true,
                   style: TextStyle(color: colors.onSurface, fontSize: 14),
                   decoration: InputDecoration(
-                    hintText: 'Ссылка или ID плейлиста (PL… / VL…)',
+                    hintText: l10n.tr('Playlist URL or ID (PL… / VL…)', 'Ссылка или ID плейлиста (PL… / VL…)'),
                     hintStyle: TextStyle(color: colors.onSurfaceVariant),
                   ),
                 ),
@@ -318,7 +329,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   controller: nameCtrl,
                   style: TextStyle(color: colors.onSurface, fontSize: 14),
                   decoration: InputDecoration(
-                    hintText: 'Название (необязательно)',
+                    hintText: l10n.tr('Name (optional)', 'Название (необязательно)'),
                     hintStyle: TextStyle(color: colors.onSurfaceVariant),
                   ),
                 ),
@@ -327,7 +338,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     IconButton(
-                      tooltip: 'Отмена',
+                      tooltip: l10n.tr('Cancel', 'Отмена'),
                       icon: Icon(Icons.close, color: colors.onSurfaceVariant),
                       onPressed: () => Navigator.of(ctx).pop(false),
                     ),
@@ -343,7 +354,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         children: [
                           Icon(Icons.download_outlined, size: 16, color: colors.onPrimary),
                           const SizedBox(width: 6),
-                          Text('Импорт', style: TextStyle(fontSize: 12, color: colors.onPrimary)),
+                          Text(l10n.tr('Import', 'Импорт'), style: TextStyle(fontSize: 12, color: colors.onPrimary)),
                         ],
                       ),
                     ),
@@ -363,7 +374,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
     final browseId = LibraryScreen.extractYoutubePlaylistId(rawUrl);
     if (browseId == null) {
-      widget.toast.show('Неверный URL или ID плейлиста', isError: true);
+      widget.toast.show(
+        l10n.tr('Invalid playlist URL or ID', 'Неверный URL или ID плейлиста'),
+        isError: true,
+      );
       return;
     }
 
@@ -383,15 +397,23 @@ class _LibraryScreenState extends State<LibraryScreen> {
         if (token == null || token.isEmpty) break;
       }
       if (all.isEmpty) {
-        widget.toast.show('Плейлист пуст или недоступен', isError: true);
+        widget.toast.show(
+          l10n.tr('Playlist is empty or unavailable', 'Плейлист пуст или недоступен'),
+          isError: true,
+        );
         return;
       }
       final title = rawName.isNotEmpty ? rawName : 'YouTube · ${all.first.title}';
       final plId = await widget.onCreatePlaylist(title);
       await widget.db.addTracksToPlaylist(plId, all);
-      widget.toast.show('Импортировано: ${all.length} тр. в «$title»');
+      widget.toast.show(
+        l10n.tr(
+          'Imported: ${all.length} tracks into "$title"',
+          'Импортировано: ${all.length} тр. в «$title»',
+        ),
+      );
     } catch (e) {
-      widget.toast.show('Ошибка импорта: $e', isError: true);
+      widget.toast.show(l10n.tr('Import error: $e', 'Ошибка импорта: $e'), isError: true);
     }
   }
 
@@ -461,7 +483,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _genreLoadingMore = false);
-      widget.toast.show('Ошибка загрузки страницы: $e', isError: true);
+      widget.toast.show(
+        l10n.tr('Page load error: $e', 'Ошибка загрузки страницы: $e'),
+        isError: true,
+      );
     }
   }
 
@@ -480,7 +505,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final byArtist = <String, List<Song>>{};
     for (final s in widget.allSongs) {
       final key = s.artistsText.trim().isEmpty
-          ? 'Без исполнителя'
+          ? l10n.tr('No artist', 'Без исполнителя')
           : s.artistsText.split(',').first.trim();
       byArtist.putIfAbsent(key, () => []).add(s);
     }
@@ -501,7 +526,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     return widget.playlists
         .map((pl) => _AlbumEntry(
               title: pl.name,
-              subtitle: 'Плейлист',
+              subtitle: l10n.tr('Playlist', 'Плейлист'),
               coverUrl: pl.thumbnailUrl,
               songs: const [],
               playlist: pl,
@@ -531,7 +556,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Новый плейлист',
+                  l10n.tr('New playlist', 'Новый плейлист'),
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w400, color: colors.onSurface),
                 ),
                 const SizedBox(height: kGutterSm),
@@ -546,7 +571,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     IconButton(
-                      tooltip: 'Отмена',
+                      tooltip: l10n.tr('Cancel', 'Отмена'),
                       icon: Icon(Icons.close, color: colors.onSurfaceVariant),
                       onPressed: () => Navigator.of(ctx).pop(),
                     ),
@@ -556,7 +581,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       height: 40,
                       color: colors.primary,
                       hoverColor: colors.surfaceHover,
-                      tooltip: 'Создать',
+                      tooltip: l10n.tr('Create', 'Создать'),
                       onTap: () => Navigator.of(ctx).pop(ctrl.text.trim()),
                       child: Icon(Icons.check, color: colors.onPrimary),
                     ),
@@ -571,7 +596,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     ctrl.dispose();
     if (name != null && name.isNotEmpty) {
       await widget.onCreatePlaylist(name);
-      widget.toast.show('Создано: «$name»');
+      widget.toast.show(l10n.tr('Created: "$name"', 'Создано: «$name»'));
     }
   }
 
@@ -603,7 +628,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ),
               const SizedBox(height: kGutterSm),
               if (song.artistsText.trim().isNotEmpty) ...[
-                _sheetAction(ctx, colors, Icons.person_outline, 'Профиль артиста', () {
+                _sheetAction(ctx, colors, Icons.person_outline, l10n.tr('Artist profile', 'Профиль артиста'), () {
                   widget.onOpenArtist(
                     song.artistsText.split(',').first.trim(),
                     thumbnailUrl: song.thumbnailUrl,
@@ -611,7 +636,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 }),
                 const SizedBox(height: kGutterXs),
               ],
-              _sheetAction(ctx, colors, Icons.equalizer, 'Эквалайзер трека', () {
+              _sheetAction(ctx, colors, Icons.equalizer, l10n.tr('Track equalizer', 'Эквалайзер трека'), () {
                 showEqualizerSheet(
                   context: context,
                   colors: colors,
@@ -620,12 +645,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 );
               }),
               const SizedBox(height: kGutterXs),
-              _sheetAction(ctx, colors, Icons.queue_play_next, 'Далее в очередь', () {
+              _sheetAction(ctx, colors, Icons.queue_play_next, l10n.tr('Next in queue', 'Далее в очередь'), () {
                 widget.player.insertNext(_toTrack(song));
-                widget.toast.show('Добавлено далее: ${song.title}');
+                widget.toast.show(
+                  l10n.tr('Queued next: ${song.title}', 'Добавлено далее: ${song.title}'),
+                );
               }),
               const SizedBox(height: kGutterXs),
-              _sheetAction(ctx, colors, Icons.playlist_add, 'В плейлист', () {
+              _sheetAction(ctx, colors, Icons.playlist_add, l10n.tr('Add to playlist', 'В плейлист'), () {
                 widget.onAddToPlaylist(song);
               }),
               const SizedBox(height: kGutterXs),
@@ -633,12 +660,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ctx,
                 colors,
                 liked ? Icons.favorite : Icons.favorite_border,
-                liked ? 'Убрать из любимого' : 'В любимое',
+                liked
+                    ? l10n.tr('Remove from favorites', 'Убрать из любимого')
+                    : l10n.tr('Add to favorites', 'В любимое'),
                 () => widget.onToggleLike(song.id),
               ),
               if (!song.isLocal) ...[
                 const SizedBox(height: kGutterXs),
-                _sheetAction(ctx, colors, Icons.waves, 'Запустить волну', () {
+                _sheetAction(ctx, colors, Icons.waves, l10n.tr('Start Wave', 'Запустить волну'), () {
                   widget.onStartWave(_toTrack(song));
                 }),
               ],
@@ -647,12 +676,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ctx,
                 colors,
                 Icons.delete_outline,
-                'Удалить',
+                l10n.tr('Delete', 'Удалить'),
                 () async {
                   await widget.onDeleteSong(song.id);
                   widget.toast.show(
-                    'Удалено: ${song.title}',
-                    actionLabel: 'Отменить',
+                    l10n.tr('Deleted: ${song.title}', 'Удалено: ${song.title}'),
+                    actionLabel: l10n.tr('Undo', 'Отменить'),
                     onAction: () => widget.onRestoreSong(song),
                   );
                 },
@@ -735,7 +764,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             color: colors.primary.withValues(alpha: 0.7),
                             width: 1,
                           ),
-                          tooltip: 'Назад',
+                          tooltip: l10n.tr('Back', 'Назад'),
                           onTap: _goBack,
                           child: Icon(Icons.arrow_back, size: 18, color: colors.onSurface),
                         ),
@@ -758,7 +787,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             ),
                             if (isRoot)
                               Text(
-                                '${widget.allSongs.length} треков · ${widget.favorites.length} любимых · ${widget.subscribedArtists.length} подписок',
+                                '${widget.allSongs.length} ${l10n.tr("tracks", "треков")} · ${widget.favorites.length} ${l10n.tr("favorites", "любимых")} · ${widget.subscribedArtists.length} ${l10n.tr("subscriptions", "подписок")}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: monoStyle(fontSize: 10, color: colors.onSurfaceVariant),
@@ -771,7 +800,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-                          tooltip: 'Топ треков',
+                          tooltip: l10n.tr('Top tracks', 'Топ треков'),
                           icon: Icon(Icons.trending_up, size: 19, color: colors.onSurfaceVariant),
                           onPressed: () => setState(() {
                             _page = 0;
@@ -783,7 +812,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-                          tooltip: 'Случайный микс',
+                          tooltip: l10n.tr('Random mix', 'Случайный микс'),
                           icon: Icon(
                             Icons.casino_outlined,
                             size: 19,
@@ -804,7 +833,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-                          tooltip: _mixLoading ? 'Сбор микса…' : 'Микс подписок',
+                          tooltip: _mixLoading
+                              ? l10n.tr('Building mix…', 'Сбор микса…')
+                              : l10n.tr('Subscriptions mix', 'Микс подписок'),
                           icon: _mixLoading
                               ? SizedBox(
                                   width: 15,
@@ -825,7 +856,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-                          tooltip: 'Импорт YouTube плейлиста',
+                          tooltip: l10n.tr('Import YouTube playlist', 'Импорт YouTube плейлиста'),
                           icon: Icon(Icons.link, size: 19, color: colors.onSurfaceVariant),
                           onPressed: _importYoutubePlaylistDialog,
                         ),
@@ -845,7 +876,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             color: colors.primary.withValues(alpha: 0.7),
                             width: 1,
                           ),
-                          tooltip: 'Поиск',
+                          tooltip: l10n.tr('Search', 'Поиск'),
                           onTap: () => setState(() {
                             _showFilter = !_showFilter;
                             if (!_showFilter) {
@@ -871,7 +902,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             color: colors.primary.withValues(alpha: 0.7),
                             width: 1,
                           ),
-                          tooltip: 'Обновить',
+                          tooltip: l10n.tr('Refresh', 'Обновить'),
                           onTap: () => _openGenre(_openedGenre!, forceRefresh: true),
                           child: Icon(Icons.refresh, size: 18, color: colors.onSurfaceVariant),
                         ),
@@ -885,7 +916,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             color: colors.primary.withValues(alpha: 0.7),
                             width: 1,
                           ),
-                          tooltip: 'Перемешать',
+                          tooltip: l10n.tr('Shuffle', 'Перемешать'),
                           onTap: () {
                             final tracks = _genreCache[_openedGenre!.id]?.allTracks;
                             if (tracks != null && tracks.isNotEmpty) {
@@ -902,7 +933,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           height: 36,
                           color: colors.primary,
                           hoverColor: colors.surfaceHover,
-                          tooltip: 'Играть всё',
+                          tooltip: l10n.tr('Play all', 'Играть всё'),
                           onTap: () {
                             final tracks = _genreCache[_openedGenre!.id]?.allTracks;
                             if (tracks != null && tracks.isNotEmpty) {
@@ -925,7 +956,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             color: colors.primary.withValues(alpha: 0.7),
                             width: 1,
                           ),
-                          tooltip: 'Новый плейлист',
+                          tooltip: l10n.tr('New playlist', 'Новый плейлист'),
                           onTap: _createPlaylistDialog,
                           child: Icon(Icons.add, size: 20, color: colors.primary),
                         ),
@@ -948,7 +979,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                 onChanged: (_) => setState(() => _page = 0),
                                 style: TextStyle(fontSize: 14, color: colors.onSurface),
                                 decoration: InputDecoration(
-                                  hintText: 'Фильтр…',
+                                  hintText: l10n.tr('Filter…', 'Фильтр…'),
                                   hintStyle: TextStyle(color: colors.onSurfaceVariant),
                                   prefixIcon: Icon(
                                     Icons.search,
@@ -1054,7 +1085,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 bg: colors.primary,
                 fg: colors.onPrimary,
                 icon: Icons.favorite,
-                title: 'Любимое',
+                title: l10n.tr('Favorites', 'Любимое'),
                 count: '${widget.favorites.length}',
                 covers: favCovers,
                 overlayAlpha: 0.72,
@@ -1078,7 +1109,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 fg: colors.onSurface,
                 icon: Icons.graphic_eq,
                 iconColor: colors.primary,
-                title: 'Жанры',
+                title: l10n.tr('Genres', 'Жанры'),
                 count: '${kMusicGenres.length}',
                 leftAccent: colors.primary,
                 onTap: () => setState(() {
@@ -1095,7 +1126,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 fg: colors.onSurface,
                 icon: Icons.album_outlined,
                 iconColor: colors.primary,
-                title: 'Альбомы',
+                title: l10n.tr('Albums', 'Альбомы'),
                 count: '$albumCount',
                 covers: allCovers.reversed.toList(),
                 overlayAlpha: 0.80,
@@ -1113,7 +1144,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 fg: colors.onSurface,
                 icon: Icons.queue_music,
                 iconColor: colors.primary,
-                title: 'Плейлисты',
+                title: l10n.tr('Playlists', 'Плейлисты'),
                 count: '${widget.playlists.length}',
                 onTap: () => setState(() {
                   _page = 0;
@@ -1129,7 +1160,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 fg: colors.onSurface,
                 icon: Icons.library_music_outlined,
                 iconColor: colors.primary,
-                title: 'Все треки',
+                title: l10n.tr('All tracks', 'Все треки'),
                 count: '${widget.allSongs.length}',
                 covers: allCovers,
                 overlayAlpha: 0.82,
@@ -1155,7 +1186,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 fg: colors.onSurface,
                 icon: Icons.folder_outlined,
                 iconColor: colors.primary,
-                title: 'Локальные',
+                title: l10n.tr('Local', 'Локальные'),
                 count: '$localCount',
                 onTap: () => setState(() {
                   _page = 0;
@@ -1169,9 +1200,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
           const SizedBox(height: kGutterMd),
           _sectionHeader(
             colors,
-            'ПОДПИСКИ',
+            l10n.tr('SUBSCRIPTIONS', 'ПОДПИСКИ'),
             count: '${widget.subscribedArtists.length}',
-            seeAllTooltip: 'Все подписки',
+            seeAllTooltip: l10n.tr('All subscriptions', 'Все подписки'),
             onSeeAll: () => setState(() {
               _page = 0;
               _view = _LibraryView.artists;
@@ -1230,9 +1261,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
           const SizedBox(height: kGutterMd),
           _sectionHeader(
             colors,
-            'НЕДАВНИЕ',
+            l10n.tr('RECENT', 'НЕДАВНИЕ'),
             count: '${recent.length}',
-            seeAllTooltip: 'Все треки',
+            seeAllTooltip: l10n.tr('All tracks', 'Все треки'),
             onSeeAll: () => setState(() {
               _page = 0;
               _view = _LibraryView.all;
@@ -1305,7 +1336,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     String title, {
     String? count,
     VoidCallback? onSeeAll,
-    String seeAllTooltip = 'Показать все',
+    String? seeAllTooltip,
   }) {
     return Row(
       children: [
@@ -1320,7 +1351,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         if (onSeeAll != null)
           IconButton(
             visualDensity: VisualDensity.compact,
-            tooltip: seeAllTooltip,
+            tooltip: seeAllTooltip ?? l10n.tr('Show all', 'Показать все'),
             icon: Icon(Icons.arrow_forward, size: 16, color: colors.primary),
             onPressed: onSeeAll,
           ),
@@ -1484,7 +1515,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         height: 32,
                         color: badgeBg,
                         hoverColor: colors.surfaceHover,
-                        tooltip: quickIcon == Icons.shuffle ? 'Перемешать' : 'Играть',
+                        tooltip: quickIcon == Icons.shuffle
+                            ? l10n.tr('Shuffle', 'Перемешать')
+                            : l10n.tr('Play', 'Играть'),
                         onTap: onQuickPlay,
                         child: Transform.translate(
                           offset: Offset(quickIcon == Icons.play_arrow ? 1 : 0, 0),
@@ -1573,7 +1606,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ),
               ),
               IconButton(
-                tooltip: 'Повторить',
+                tooltip: l10n.tr('Retry', 'Повторить'),
                 icon: Icon(Icons.refresh, color: colors.primary),
                 onPressed: () => _openGenre(genre, forceRefresh: true),
               ),
@@ -1677,7 +1710,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     ),
                     IconButton(
                       visualDensity: VisualDensity.compact,
-                      tooltip: 'EQ для трека',
+                      tooltip: l10n.tr('Track EQ', 'EQ для трека'),
                       icon: Icon(
                         Icons.equalizer,
                         size: 18,
@@ -1694,7 +1727,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     ),
                     IconButton(
                       visualDensity: VisualDensity.compact,
-                      tooltip: liked ? 'Убрать из любимого' : 'В любимое',
+                      tooltip: liked
+                    ? l10n.tr('Remove from favorites', 'Убрать из любимого')
+                    : l10n.tr('Add to favorites', 'В любимое'),
                       icon: Icon(
                         liked ? Icons.favorite : Icons.favorite_border,
                         size: 18,
@@ -1704,7 +1739,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     ),
                     IconButton(
                       visualDensity: VisualDensity.compact,
-                      tooltip: 'В плейлист',
+                      tooltip: l10n.tr('Add to playlist', 'В плейлист'),
                       icon: Icon(Icons.playlist_add, size: 18, color: colors.onSurfaceVariant),
                       onPressed: () => widget.onAddTrackToPlaylist(tr),
                     ),
@@ -1749,11 +1784,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final curId = widget.player.state.currentTrack?.id;
     final totalMs = list.fold<int>(0, (sum, s) => sum + s.durationMs);
     final sortLabel = switch (_sort) {
-      _LibrarySort.recent => 'Недавние',
-      _LibrarySort.mostPlayed => 'Популярные',
-      _LibrarySort.title => 'Название',
-      _LibrarySort.artist => 'Артист',
-      _LibrarySort.duration => 'Длительность',
+      _LibrarySort.recent => l10n.tr('Recent', 'Недавние'),
+      _LibrarySort.mostPlayed => l10n.tr('Most played', 'Популярные'),
+      _LibrarySort.title => l10n.tr('Title', 'Название'),
+      _LibrarySort.artist => l10n.tr('Artist', 'Артист'),
+      _LibrarySort.duration => l10n.tr('Duration', 'Длительность'),
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1779,7 +1814,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   hoverColor: colors.surfaceHover,
                   border: Border.all(color: colors.outline, width: 1),
                   hoverBorder: Border.all(color: colors.primary, width: 1),
-                  tooltip: 'Выбрать несколько',
+                  tooltip: l10n.tr('Select multiple', 'Выбрать несколько'),
                   onTap: () => setState(() {
                     _selectMode = true;
                     _selectedIds.clear();
@@ -1794,7 +1829,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   hoverColor: colors.surfaceHover,
                   border: Border.all(color: colors.outline, width: 1),
                   hoverBorder: Border.all(color: colors.primary, width: 1),
-                  tooltip: 'Сортировка: $sortLabel',
+                  tooltip: '${l10n.tr("Sort", "Сортировка")}: $sortLabel',
                   onTap: _cycleSort,
                   child: Center(
                     child: Icon(Icons.sort, size: 15, color: colors.primary),
@@ -1808,7 +1843,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   hoverColor: colors.surfaceHover,
                   border: Border.all(color: colors.outline, width: 1),
                   hoverBorder: Border.all(color: colors.primary, width: 1),
-                  tooltip: 'Перемешать',
+                  tooltip: l10n.tr('Shuffle', 'Перемешать'),
                   onTap: () {
                     final shuffled = list.map(_toTrack).toList()..shuffle();
                     widget.player.playQueue(shuffled, 0);
@@ -1822,7 +1857,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   color: colors.primary,
                   hoverColor: colors.surfaceHover,
                   padding: const EdgeInsets.symmetric(horizontal: 10),
-                  tooltip: 'Играть всё',
+                  tooltip: l10n.tr('Play all', 'Играть всё'),
                   onTap: () {
                     widget.player.playQueue(list.map(_toTrack).toList(), 0);
                     widget.onOpenPlayer();
@@ -1835,7 +1870,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         child: Icon(Icons.play_arrow, size: 16, color: colors.onPrimary),
                       ),
                       const SizedBox(width: 4),
-                      Text('Играть', style: TextStyle(fontSize: 11, color: colors.onPrimary)),
+                      Text(l10n.tr('Play', 'Играть'), style: TextStyle(fontSize: 11, color: colors.onPrimary)),
                     ],
                   ),
                 ),
@@ -1950,7 +1985,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           ),
                           IconButton(
                             visualDensity: VisualDensity.compact,
-                            tooltip: 'Отписаться',
+                            tooltip: l10n.tr('Unsubscribe', 'Отписаться'),
                             icon: Icon(
                               Icons.person_remove_outlined,
                               size: 16,
@@ -1959,8 +1994,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             onPressed: () async {
                               await widget.db.removeSubscribedArtist(a.id);
                               widget.toast.show(
-                                'Отписка: ${a.name}',
-                                actionLabel: 'Отменить',
+                                l10n.tr('Unsubscribed: ${a.name}', 'Отписка: ${a.name}'),
+                                actionLabel: l10n.tr('Undo', 'Отменить'),
                                 onAction: () => widget.db.upsertSubscribedArtist(a),
                               );
                             },
@@ -2100,9 +2135,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            if (entry.title.isNotEmpty && entry.title != 'Без исполнителя')
+            if (entry.title.isNotEmpty && entry.title != l10n.tr('No artist', 'Без исполнителя'))
               IconButton(
-                tooltip: 'Профиль артиста',
+                tooltip: l10n.tr('Artist profile', 'Профиль артиста'),
                 icon: Icon(Icons.person_outline, color: colors.onSurfaceVariant),
                 onPressed: () => widget.onOpenArtist(
                   entry.title,
@@ -2110,7 +2145,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ),
               ),
             IconButton(
-              tooltip: 'Перемешать',
+              tooltip: l10n.tr('Shuffle', 'Перемешать'),
               icon: Icon(Icons.shuffle, color: colors.onSurfaceVariant),
               onPressed: entry.songs.isEmpty
                   ? null
@@ -2121,7 +2156,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     },
             ),
             IconButton(
-              tooltip: 'Играть всё',
+              tooltip: l10n.tr('Play all', 'Играть всё'),
               icon: Icon(Icons.play_arrow, color: colors.primary),
               onPressed: entry.songs.isEmpty
                   ? null
@@ -2180,16 +2215,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 IconButton(
-                  tooltip: 'Удалить плейлист',
+                  tooltip: l10n.tr('Delete playlist', 'Удалить плейлист'),
                   icon: Icon(Icons.delete_outline, color: colors.danger, size: 20),
                   onPressed: () async {
                     await widget.db.deletePlaylist(pl.id);
                     if (mounted) setState(() => _openedPlaylist = null);
-                    widget.toast.show('Удалён: «${pl.name}»');
+                    widget.toast.show(l10n.tr('Deleted: "${pl.name}"', 'Удалён: «${pl.name}»'));
                   },
                 ),
                 IconButton(
-                  tooltip: 'Перемешать',
+                  tooltip: l10n.tr('Shuffle', 'Перемешать'),
                   icon: Icon(Icons.shuffle, color: colors.onSurfaceVariant),
                   onPressed: songs.isEmpty
                       ? null
@@ -2200,7 +2235,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         },
                 ),
                 IconButton(
-                  tooltip: 'Играть всё',
+                  tooltip: l10n.tr('Play all', 'Играть всё'),
                   icon: Icon(Icons.play_arrow, color: colors.primary),
                   onPressed: songs.isEmpty
                       ? null
@@ -2264,7 +2299,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(
-            'ВЫБРАНО: ${selectedSongs.length}',
+            '${l10n.tr("SELECTED", "ВЫБРАНО")}: ${selectedSongs.length}',
             style: monoStyle(fontSize: 11, color: colors.primary),
           ),
           MetroTile(
@@ -2284,7 +2319,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
             }),
             child: Center(
               child: Text(
-                allSelected ? 'Снять все' : 'Все',
+                allSelected
+                    ? l10n.tr('Deselect all', 'Снять все')
+                    : l10n.tr('All', 'Все'),
                 style: TextStyle(fontSize: 11, color: colors.onSurface),
               ),
             ),
@@ -2295,7 +2332,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               height: 28,
               color: colors.primary,
               hoverColor: colors.surfaceHover,
-              tooltip: 'Играть выбранные',
+              tooltip: l10n.tr('Play selected', 'Играть выбранные'),
               onTap: () {
                 widget.player.playQueue(selectedSongs.map(_toTrack).toList(), 0);
                 setState(_clearSelection);
@@ -2309,10 +2346,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
               color: colors.surface,
               hoverColor: colors.surfaceHover,
               border: Border.all(color: colors.outline, width: 1),
-              tooltip: 'Добавить далее в очередь',
+              tooltip: l10n.tr('Add next to queue', 'Добавить далее в очередь'),
               onTap: () {
                 widget.player.insertAllNext(selectedSongs.map(_toTrack).toList());
-                widget.toast.show('В очередь: +${selectedSongs.length}');
+                widget.toast.show(
+                  l10n.tr(
+                    'Queued: +${selectedSongs.length}',
+                    'В очередь: +${selectedSongs.length}',
+                  ),
+                );
                 setState(_clearSelection);
               },
               child: Icon(Icons.queue_play_next, size: 15, color: colors.onSurface),
@@ -2323,7 +2365,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               color: colors.surface,
               hoverColor: colors.surfaceHover,
               border: Border.all(color: colors.outline, width: 1),
-              tooltip: 'В плейлист',
+              tooltip: l10n.tr('Add to playlist', 'В плейлист'),
               onTap: () async {
                 final plId = await showMetroPlaylistPicker(
                   context: context,
@@ -2334,7 +2376,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 if (plId != null) {
                   await widget.db
                       .addTracksToPlaylist(plId, selectedSongs.map(_toTrack).toList());
-                  widget.toast.show('Добавлено: ${selectedSongs.length} тр.');
+                  widget.toast.show(
+                    l10n.tr(
+                      'Added: ${selectedSongs.length} tracks',
+                      'Добавлено: ${selectedSongs.length} тр.',
+                    ),
+                  );
                   if (mounted) setState(_clearSelection);
                 }
               },
@@ -2346,10 +2393,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
               color: colors.surface,
               hoverColor: colors.surfaceHover,
               border: Border.all(color: colors.outline, width: 1),
-              tooltip: 'В любимое',
+              tooltip: l10n.tr('Add to favorites', 'В любимое'),
               onTap: () async {
                 await widget.db.likeSongs(selectedSongs.map((s) => s.id).toList());
-                widget.toast.show('В любимое: ${selectedSongs.length} тр.');
+                widget.toast.show(
+                  l10n.tr(
+                    'Favorited: ${selectedSongs.length} tracks',
+                    'В любимое: ${selectedSongs.length} тр.',
+                  ),
+                );
                 if (mounted) setState(_clearSelection);
               },
               child: Icon(Icons.favorite_border, size: 15, color: colors.primary),
@@ -2360,10 +2412,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
               color: colors.surface,
               hoverColor: colors.surfaceHover,
               border: Border.all(color: colors.danger, width: 1),
-              tooltip: 'Удалить выбранные',
+              tooltip: l10n.tr('Delete selected', 'Удалить выбранные'),
               onTap: () async {
                 await widget.db.deleteSongsByIds(selectedSongs.map((s) => s.id).toList());
-                widget.toast.show('Удалено: ${selectedSongs.length} тр.');
+                widget.toast.show(
+                  l10n.tr(
+                    'Deleted: ${selectedSongs.length} tracks',
+                    'Удалено: ${selectedSongs.length} тр.',
+                  ),
+                );
                 if (mounted) setState(_clearSelection);
               },
               child: Icon(Icons.delete_outline, size: 15, color: colors.danger),
@@ -2375,7 +2432,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             color: colors.surface,
             hoverColor: colors.surfaceHover,
             border: Border.all(color: colors.outline, width: 1),
-            tooltip: 'Выход из выбора',
+            tooltip: l10n.tr('Exit selection', 'Выход из выбора'),
             onTap: () => setState(_clearSelection),
             child: Icon(Icons.close, size: 15, color: colors.onSurfaceVariant),
           ),
@@ -2479,7 +2536,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
             ),
             IconButton(
               visualDensity: VisualDensity.compact,
-              tooltip: liked ? 'Убрать из любимого' : 'В любимое',
+              tooltip: liked
+                    ? l10n.tr('Remove from favorites', 'Убрать из любимого')
+                    : l10n.tr('Add to favorites', 'В любимое'),
               icon: Icon(
                 liked ? Icons.favorite : Icons.favorite_border,
                 size: 18,
@@ -2489,7 +2548,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
             ),
             IconButton(
               visualDensity: VisualDensity.compact,
-              tooltip: playlistId != null ? 'Убрать из плейлиста' : 'Действия',
+              tooltip: playlistId != null
+                  ? l10n.tr('Remove from playlist', 'Убрать из плейлиста')
+                  : l10n.tr('Actions', 'Действия'),
               icon: Icon(
                 playlistId != null ? Icons.close : Icons.more_horiz,
                 size: 18,

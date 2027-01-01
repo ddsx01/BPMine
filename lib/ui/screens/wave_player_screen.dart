@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart' hide RepeatMode;
 
 import '../../core/db/app_database.dart';
+import '../../core/l10n/app_strings.dart' as l10n;
 import '../../data/innertube/innertube_client.dart';
 import '../../player/player_controller.dart';
 import '../theme/genres.dart';
@@ -182,12 +183,12 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
       if (added > 0) {
         _jumpTop(_recScrollCtrl);
       } else {
-        widget.toast.show('Новых треков для волны не найдено');
+        widget.toast.show(l10n.tr('No new tracks found for Wave', 'Новых треков для волны не найдено'));
       }
     } catch (e) {
       if (!mounted) return;
       setState(() => _loadingMoreWave = false);
-      widget.toast.show('Ошибка волны: $e', isError: true);
+      widget.toast.show(l10n.tr('Wave error: $e', 'Ошибка волны: $e'), isError: true);
     }
   }
 
@@ -232,7 +233,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Артисты',
+                l10n.tr('Artists', 'Артисты'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: colors.onSurface),
               ),
               const SizedBox(height: kGutterSm),
@@ -441,7 +442,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                     suffixIcon: (_searchOpen || _searchCtrl.text.isNotEmpty)
                         ? IconButton(
-                            tooltip: 'Закрыть поиск',
+                            tooltip: l10n.tr('Close search', 'Закрыть поиск'),
                             icon: Icon(Icons.close, size: 18, color: colors.onSurfaceVariant),
                             onPressed: _closeSearch,
                           )
@@ -463,7 +464,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                     color: colors.primary.withValues(alpha: 0.65),
                     width: 1,
                   ),
-                  tooltip: 'Фильтры поиска',
+                  tooltip: l10n.tr('Search filters', 'Фильтры поиска'),
                   onTap: () => setState(() => _showSearchFilters = !_showSearchFilters),
                   child: Icon(
                     Icons.tune,
@@ -477,7 +478,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                   height: 46,
                   color: colors.primary,
                   hoverColor: colors.surfaceHover,
-                  tooltip: 'Искать',
+                  tooltip: l10n.tr('Search', 'Искать'),
                   onTap: () => _triggerSearch(),
                   child: Icon(Icons.arrow_forward, size: 20, color: colors.onPrimary),
                 ),
@@ -492,7 +493,9 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                     color: colors.primary.withValues(alpha: 0.65),
                     width: 1,
                   ),
-                  tooltip: _showWaveLauncher ? 'К плееру' : 'Открыть Волну',
+                  tooltip: _showWaveLauncher
+                      ? l10n.tr('Back to player', 'К плееру')
+                      : l10n.tr('Open Wave', 'Открыть Волну'),
                   onTap: () => setState(() => _showWaveLauncher = !_showWaveLauncher),
                   child: Center(
                     child: Icon(
@@ -538,7 +541,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
       if (seeds.isEmpty) {
         final page = await widget.innertube.searchSongsPage('popular music mix');
         if (page.items.isEmpty) {
-          widget.toast.show('Не удалось подобрать треки', isError: true);
+          widget.toast.show(l10n.tr('Could not pick tracks', 'Не удалось подобрать треки'), isError: true);
           return;
         }
         await player.launchFreshWave(
@@ -574,7 +577,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
       }
       if (mounted) setState(() => _showWaveLauncher = false);
     } catch (e) {
-      widget.toast.show('Ошибка волны: $e', isError: true);
+      widget.toast.show(l10n.tr('Wave error: $e', 'Ошибка волны: $e'), isError: true);
     } finally {
       if (mounted) setState(() => _launchingWave = false);
     }
@@ -584,7 +587,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
     if (_launchingWave) return;
     final last = _lastListenedTrack(st);
     if (last == null) {
-      widget.toast.show('Пока нет прослушанных треков');
+      widget.toast.show(l10n.tr('No recently played tracks yet', 'Пока нет прослушанных треков'));
       await _launchUsualWave();
       return;
     }
@@ -602,7 +605,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
       }
       if (mounted) setState(() => _showWaveLauncher = false);
     } catch (e) {
-      widget.toast.show('Ошибка волны: $e', isError: true);
+      widget.toast.show(l10n.tr('Wave error: $e', 'Ошибка волны: $e'), isError: true);
     } finally {
       if (mounted) setState(() => _launchingWave = false);
     }
@@ -618,7 +621,12 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
     try {
       final page = await widget.innertube.searchSongsPage(genre.query);
       if (page.items.isEmpty) {
-        widget.toast.show('Треки по жанру «${genre.name}» не найдены');
+        widget.toast.show(
+          l10n.tr(
+            'No tracks found for "${genre.displayName}"',
+            'Треки по жанру «${genre.name}» не найдены',
+          ),
+        );
         return;
       }
       final tracks = List<TrackItem>.from(page.items);
@@ -637,7 +645,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
       );
       if (mounted) setState(() => _showWaveLauncher = false);
     } catch (e) {
-      widget.toast.show('Ошибка волны: $e', isError: true);
+      widget.toast.show(l10n.tr('Wave error: $e', 'Ошибка волны: $e'), isError: true);
     } finally {
       if (mounted) setState(() => _launchingWave = false);
     }
@@ -661,12 +669,12 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
 
     final heroSubtitle = switch (_waveMode) {
       _WaveLaunchMode.usual => usualSeeds.isNotEmpty
-          ? 'По вкусу · ${usualSeeds.first.artists.isNotEmpty ? usualSeeds.first.artists : usualSeeds.first.title}'
-          : 'По популярным рекомендациям',
+          ? '${l10n.tr("Your taste", "По вкусу")} · ${usualSeeds.first.artists.isNotEmpty ? usualSeeds.first.artists : usualSeeds.first.title}'
+          : l10n.tr('Based on popular recommendations', 'По популярным рекомендациям'),
       _WaveLaunchMode.recent => lastTrack != null
-          ? 'Последнее · ${lastTrack.title}'
-          : 'По последнему прослушанному',
-      _WaveLaunchMode.genre => 'Жанр · ${_selectedGenre.name}',
+          ? '${l10n.tr("Recent", "Последнее")} · ${lastTrack.title}'
+          : l10n.tr('Based on your last listened track', 'По последнему прослушанному'),
+      _WaveLaunchMode.genre => '${l10n.tr("Genre", "Жанр")} · ${_selectedGenre.displayName}',
     };
 
     return Center(
@@ -701,7 +709,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                                   Icon(Icons.waves, size: isDesktop ? 26 : 22, color: colors.onPrimary),
                                   const SizedBox(width: 8),
                                   Text(
-                                    'Моя волна',
+                                    l10n.tr('My Wave', 'Моя волна'),
                                     style: TextStyle(
                                       fontSize: isDesktop ? 28 : 22,
                                       fontWeight: FontWeight.w300,
@@ -754,10 +762,18 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                   Expanded(
                     child: _waveModeTile(
                       icon: Icons.auto_awesome,
-                      title: 'По вкусу',
-                      subtitle: usualSeeds.isNotEmpty ? 'Часто слушаете' : 'Подборка',
+                      title: l10n.tr('Your taste', 'По вкусу'),
+                      subtitle: usualSeeds.isNotEmpty
+                          ? l10n.tr('Most played', 'Часто слушаете')
+                          : l10n.tr('Mix', 'Подборка'),
                       active: _waveMode == _WaveLaunchMode.usual,
-                      tooltip: 'Волна по тому, что вы обычно слушаете',
+                      tooltip: l10n.tr(
+                        'Wave based on what you usually listen to',
+                        l10n.tr(
+                        'Wave based on what you usually listen to',
+                        'Волна по тому, что вы обычно слушаете',
+                      ),
+                      ),
                       onTap: _launchingWave ? null : _launchUsualWave,
                     ),
                   ),
@@ -765,10 +781,16 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                   Expanded(
                     child: _waveModeTile(
                       icon: Icons.history,
-                      title: 'Последнее',
-                      subtitle: lastTrack?.title ?? 'Нет истории',
+                      title: l10n.tr('Recent', 'Последнее'),
+                      subtitle: lastTrack?.title ?? l10n.tr('No history', 'Нет истории'),
                       active: _waveMode == _WaveLaunchMode.recent,
-                      tooltip: 'Волна по последнему прослушанному треку',
+                      tooltip: l10n.tr(
+                        'Wave based on your last listened track',
+                        l10n.tr(
+                        'Wave based on your last listened track',
+                        'Волна по последнему прослушанному треку',
+                      ),
+                      ),
                       onTap: _launchingWave ? null : () => _launchRecentWave(st),
                     ),
                   ),
@@ -776,10 +798,10 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                   Expanded(
                     child: _waveModeTile(
                       icon: Icons.graphic_eq,
-                      title: 'По жанру',
-                      subtitle: _selectedGenre.name,
+                      title: l10n.tr('By genre', 'По жанру'),
+                      subtitle: _selectedGenre.displayName,
                       active: _waveMode == _WaveLaunchMode.genre,
-                      tooltip: 'Выбрать жанр для Волны',
+                      tooltip: l10n.tr('Pick a genre for Wave', 'Выбрать жанр для Волны'),
                       onTap: () => setState(() => _waveMode = _WaveLaunchMode.genre),
                     ),
                   ),
@@ -820,7 +842,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    g.name,
+                                    g.displayName,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -883,7 +905,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                       height: 36,
                       color: colors.primary,
                       hoverColor: colors.primary,
-                      tooltip: 'Продолжить',
+                      tooltip: l10n.tr('Resume', 'Продолжить'),
                       onTap: () {
                         setState(() => _showWaveLauncher = false);
                         player.togglePlayPause();
@@ -975,7 +997,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
             ),
             IconButton(
               visualDensity: VisualDensity.compact,
-              tooltip: 'Повторить',
+              tooltip: l10n.tr('Retry', 'Повторить'),
               icon: Icon(Icons.refresh, size: 18, color: colors.primary),
               onPressed: player.retryCurrent,
             ),
@@ -1059,7 +1081,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       MetroMarqueeText(
-                                        text: tr?.title ?? 'Моя волна',
+                                        text: tr?.title ?? l10n.tr('My Wave', 'Моя волна'),
                                         style: TextStyle(
                                           fontSize: 26,
                                           fontWeight: FontWeight.w400,
@@ -1107,7 +1129,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                                         )
                                       else
                                         Text(
-                                          'Запустите волну или найдите трек',
+                                          l10n.tr('Start Wave or search for a track', 'Запустите волну или найдите трек'),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
@@ -1120,7 +1142,9 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                                 ),
                               ),
                               IconButton(
-                                tooltip: liked ? 'Убрать из любимого' : 'В любимое',
+                                tooltip: liked
+                                    ? l10n.tr('Remove from favorites', 'Убрать из любимого')
+                                    : l10n.tr('Add to favorites', 'В любимое'),
                                 icon: MetroIconSwap(
                                   icon: liked ? Icons.favorite : Icons.favorite_border,
                                   size: 22,
@@ -1129,7 +1153,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                                 onPressed: tr != null ? () => widget.onToggleLike(tr) : null,
                               ),
                               IconButton(
-                                tooltip: 'Волна по треку',
+                                tooltip: l10n.tr('Wave from track', 'Волна по треку'),
                                 icon: Icon(Icons.waves, color: colors.primary),
                                 onPressed: () => widget.onStartWave(tr),
                               ),
@@ -1154,13 +1178,13 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               IconButton(
-                                tooltip: 'Перемешать',
+                                tooltip: l10n.tr('Shuffle', 'Перемешать'),
                                 icon: Icon(Icons.shuffle, size: 20, color: colors.onSurfaceVariant),
                                 onPressed: player.shuffle,
                               ),
                               const SizedBox(width: 8),
                               IconButton(
-                                tooltip: 'Назад',
+                                tooltip: l10n.tr('Previous', 'Назад'),
                                 icon: Icon(Icons.skip_previous, size: 28, color: colors.onSurface),
                                 onPressed: player.previous,
                               ),
@@ -1181,13 +1205,13 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                               ),
                               const SizedBox(width: 12),
                               IconButton(
-                                tooltip: 'Вперёд',
+                                tooltip: l10n.tr('Next', 'Вперёд'),
                                 icon: Icon(Icons.skip_next, size: 28, color: colors.onSurface),
                                 onPressed: player.next,
                               ),
                               const SizedBox(width: 8),
                               IconButton(
-                                tooltip: 'Повтор',
+                                tooltip: l10n.tr('Repeat', 'Повтор'),
                                 icon: MetroIconSwap(
                                   icon: st.repeatMode == RepeatMode.track
                                       ? Icons.repeat_one
@@ -1206,17 +1230,17 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                           Row(
                             children: [
                               IconButton(
-                                tooltip: 'Очередь',
+                                tooltip: l10n.tr('Queue', 'Очередь'),
                                 icon: Icon(Icons.queue_music, size: 20, color: colors.onSurfaceVariant),
                                 onPressed: _openQueue,
                               ),
                               IconButton(
-                                tooltip: 'В плейлист',
+                                tooltip: l10n.tr('Add to playlist', 'В плейлист'),
                                 icon: Icon(Icons.playlist_add, size: 20, color: colors.onSurfaceVariant),
                                 onPressed: tr != null ? () => widget.onAddTrackToPlaylist(tr) : null,
                               ),
                               IconButton(
-                                tooltip: 'Эквалайзер (свайп вверх)',
+                                tooltip: l10n.tr('Equalizer (swipe up)', 'Эквалайзер (свайп вверх)'),
                                 icon: Icon(
                                   Icons.equalizer,
                                   size: 20,
@@ -1234,8 +1258,8 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                                     final tier = cache.autoSelectedTier;
                                     final speed = cache.hasNetworkSample
                                         ? cache.formattedThroughput
-                                        : 'оценка сети…';
-                                    final tip = 'Авто: ${tier.detailRu} · $speed';
+                                        : l10n.tr('measuring…', 'оценка сети…');
+                                    final tip = '${l10n.tr("Auto", "Авто")}: ${tier.detail} · $speed';
                                     return MetroTile(
                                       height: 36,
                                       color: Colors.transparent,
@@ -1270,7 +1294,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                                   icon: st.volume <= 0.01
                                       ? Icons.volume_off_outlined
                                       : Icons.volume_up_outlined,
-                                  tooltip: 'Без звука',
+                                  tooltip: l10n.tr('Mute', 'Без звука'),
                                   onIconTap: player.toggleMute,
                                   value: st.volume,
                                   min: 0.0,
@@ -1313,7 +1337,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                                     const SizedBox(width: 12),
                                     Expanded(
                                       child: Text(
-                                        'Моя волна',
+                                        l10n.tr('My Wave', 'Моя волна'),
                                         style: TextStyle(
                                           fontSize: 20,
                                           fontWeight: FontWeight.w400,
@@ -1439,7 +1463,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         MetroMarqueeText(
-                          text: tr?.title ?? 'Моя волна',
+                          text: tr?.title ?? l10n.tr('My Wave', 'Моя волна'),
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w500,
@@ -1475,7 +1499,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                           )
                         else
                           Text(
-                            'Нажмите ▸ чтобы запустить волну',
+                            l10n.tr('Tap ▸ to start Wave', 'Нажмите ▸ чтобы запустить волну'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
@@ -1484,7 +1508,9 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                     ),
                   ),
                   IconButton(
-                    tooltip: liked ? 'Убрать из любимого' : 'В любимое',
+                    tooltip: liked
+                        ? l10n.tr('Remove from favorites', 'Убрать из любимого')
+                        : l10n.tr('Add to favorites', 'В любимое'),
                     icon: MetroIconSwap(
                       icon: liked ? Icons.favorite : Icons.favorite_border,
                       size: 22,
@@ -1493,7 +1519,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                     onPressed: tr != null ? () => widget.onToggleLike(tr) : null,
                   ),
                   IconButton(
-                    tooltip: 'Волна',
+                    tooltip: l10n.tr('Wave', 'Волна'),
                     icon: Icon(Icons.waves, color: colors.primary),
                     onPressed: () => widget.onStartWave(tr),
                   ),
@@ -1517,12 +1543,12 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   IconButton(
-                    tooltip: 'Перемешать',
+                    tooltip: l10n.tr('Shuffle', 'Перемешать'),
                     icon: Icon(Icons.shuffle, size: 20, color: colors.onSurfaceVariant),
                     onPressed: player.shuffle,
                   ),
                   IconButton(
-                    tooltip: 'Назад',
+                    tooltip: l10n.tr('Previous', 'Назад'),
                     icon: Icon(Icons.skip_previous, size: 28, color: colors.onSurface),
                     onPressed: player.previous,
                   ),
@@ -1541,12 +1567,12 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                     },
                   ),
                   IconButton(
-                    tooltip: 'Вперёд',
+                    tooltip: l10n.tr('Next', 'Вперёд'),
                     icon: Icon(Icons.skip_next, size: 28, color: colors.onSurface),
                     onPressed: player.next,
                   ),
                   IconButton(
-                    tooltip: 'Повтор',
+                    tooltip: l10n.tr('Repeat', 'Повтор'),
                     icon: MetroIconSwap(
                       icon: st.repeatMode == RepeatMode.track ? Icons.repeat_one : Icons.repeat,
                       size: 20,
@@ -1565,7 +1591,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                   icon: st.volume <= 0.01
                       ? Icons.volume_off_outlined
                       : Icons.volume_up_outlined,
-                  tooltip: 'Без звука',
+                  tooltip: l10n.tr('Mute', 'Без звука'),
                   onIconTap: player.toggleMute,
                   value: st.volume,
                   min: 0.0,
@@ -1581,17 +1607,17 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   IconButton(
-                    tooltip: 'Очередь',
+                    tooltip: l10n.tr('Queue', 'Очередь'),
                     icon: Icon(Icons.queue_music, size: 20, color: colors.onSurfaceVariant),
                     onPressed: _openQueue,
                   ),
                   IconButton(
-                    tooltip: 'В плейлист',
+                    tooltip: l10n.tr('Add to playlist', 'В плейлист'),
                     icon: Icon(Icons.playlist_add, size: 20, color: colors.onSurfaceVariant),
                     onPressed: tr != null ? () => widget.onAddTrackToPlaylist(tr) : null,
                   ),
                   IconButton(
-                    tooltip: 'Громкость',
+                    tooltip: l10n.tr('Volume', 'Громкость'),
                     icon: Icon(
                       st.volume <= 0.01 ? Icons.volume_off_outlined : Icons.volume_up_outlined,
                       size: 20,
@@ -1600,7 +1626,7 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
                     onPressed: () => setState(() => _showMobileVolume = !_showMobileVolume),
                   ),
                   IconButton(
-                    tooltip: 'Эквалайзер',
+                    tooltip: l10n.tr('Equalizer', 'Эквалайзер'),
                     icon: Icon(
                       Icons.equalizer,
                       size: 20,
@@ -1751,11 +1777,13 @@ class _WavePlayerScreenState extends State<WavePlayerScreen> {
             ),
             IconButton(
               visualDensity: VisualDensity.compact,
-              tooltip: 'Далее в очередь',
+              tooltip: l10n.tr('Next in queue', 'Далее в очередь'),
               icon: Icon(Icons.queue_play_next, size: 18, color: colors.onSurfaceVariant),
               onPressed: () {
                 player.insertNext(tr);
-                widget.toast.show('Добавлено далее: ${tr.title}');
+                widget.toast.show(
+                  l10n.tr('Queued next: ${tr.title}', 'Добавлено далее: ${tr.title}'),
+                );
               },
             ),
           ],

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/l10n/app_strings.dart';
 import '../../data/cache/range_cache_server.dart';
 import '../../data/stream/stream_resolver.dart';
 
@@ -120,12 +121,12 @@ String formatDuration(Duration d) {
 }
 
 String formatBytes(int bytes) {
-  if (bytes < 1024) return '$bytes Б';
+  if (bytes < 1024) return '$bytes ${tr('B', 'Б')}';
   final kb = bytes / 1024.0;
-  if (kb < 1024) return '${kb.toStringAsFixed(0)} КБ';
+  if (kb < 1024) return '${kb.toStringAsFixed(0)} ${tr('KB', 'КБ')}';
   final mb = kb / 1024.0;
-  if (mb < 1024) return '${mb.toStringAsFixed(1)} МБ';
-  return '${(mb / 1024.0).toStringAsFixed(2)} ГБ';
+  if (mb < 1024) return '${mb.toStringAsFixed(1)} ${tr('MB', 'МБ')}';
+  return '${(mb / 1024.0).toStringAsFixed(2)} ${tr('GB', 'ГБ')}';
 }
 
 String pluralRu(int n, String one, String few, String many) {
@@ -871,9 +872,11 @@ class MetroCacheBadge extends StatelessWidget {
     final icon = isComplete ? Icons.offline_pin : Icons.downloading;
 
     final parts = <String>[
-      isComplete ? 'В кэше · доступно офлайн' : 'Частично в кэше',
-      if (info.quality != null) info.quality!.labelRu,
-      if (info.audioKbps > 0) '${info.audioKbps} кбит/с',
+      isComplete
+          ? tr('Cached · available offline', 'В кэше · доступно офлайн')
+          : tr('Partially cached', 'Частично в кэше'),
+      if (info.quality != null) info.quality!.label,
+      if (info.audioKbps > 0) '${info.audioKbps} ${tr('kbps', 'кбит/с')}',
       if (info.codecLabel.isNotEmpty) info.codecLabel,
     ];
 

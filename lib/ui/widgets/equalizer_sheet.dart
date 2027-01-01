@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/app_strings.dart';
 import '../../data/innertube/innertube_client.dart';
 import '../../player/player_controller.dart';
 import '../theme/metro_theme.dart';
@@ -113,7 +114,9 @@ class _EqualizerSheetState extends State<_EqualizerSheet> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      _perTrack && track != null ? track.title : 'Эквалайзер',
+                                      _perTrack && track != null
+                                          ? track.title
+                                          : tr('Equalizer', 'Эквалайзер'),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
@@ -124,8 +127,10 @@ class _EqualizerSheetState extends State<_EqualizerSheet> {
                                     ),
                                     Text(
                                       _perTrack && track != null
-                                          ? (hasCustom ? 'Свой профиль трека' : 'Профиль трека')
-                                          : 'Общий профиль',
+                                          ? (hasCustom
+                                              ? tr('Custom track profile', 'Свой профиль трека')
+                                              : tr('Track profile', 'Профиль трека'))
+                                          : tr('Global profile', 'Общий профиль'),
                                       style: monoStyle(
                                         fontSize: 11,
                                         color: hasCustom && _perTrack
@@ -142,7 +147,9 @@ class _EqualizerSheetState extends State<_EqualizerSheet> {
                                   height: 36,
                                   color: _perTrack ? colors.primary : colors.surfaceVariant,
                                   hoverColor: colors.surfaceHover,
-                                  tooltip: _perTrack ? 'Для этого трека' : 'Общий EQ',
+                                  tooltip: _perTrack
+                                      ? tr('For this track', 'Для этого трека')
+                                      : tr('Global EQ', 'Общий EQ'),
                                   onTap: () => setState(() => _perTrack = !_perTrack),
                                   child: Icon(
                                     _perTrack ? Icons.music_note : Icons.public,
@@ -157,7 +164,7 @@ class _EqualizerSheetState extends State<_EqualizerSheet> {
                                 height: 36,
                                 color: colors.surfaceVariant,
                                 hoverColor: colors.surfaceHover,
-                                tooltip: 'Сбросить EQ',
+                                tooltip: tr('Reset EQ', 'Сбросить EQ'),
                                 onTap: () => player.resetEqFor(scopeId),
                                 child: Icon(Icons.restart_alt, size: 18, color: colors.onSurface),
                               ),
@@ -167,7 +174,7 @@ class _EqualizerSheetState extends State<_EqualizerSheet> {
                                 height: 36,
                                 color: colors.surfaceVariant,
                                 hoverColor: colors.surfaceHover,
-                                tooltip: 'Закрыть',
+                                tooltip: tr('Close', 'Закрыть'),
                                 onTap: () => Navigator.of(context).pop(),
                                 child: Icon(Icons.close, size: 18, color: colors.onSurface),
                               ),
@@ -322,7 +329,7 @@ class _EqualizerSheetState extends State<_EqualizerSheet> {
                           MetroSlider(
                             colors: colors,
                             icon: Icons.tune,
-                            tooltip: 'Сбросить Preamp',
+                            tooltip: tr('Reset Preamp', 'Сбросить Preamp'),
                             onIconTap: () => player.setPreampDb(0.0),
                             value: st.preampDb,
                             min: -6.0,
@@ -338,7 +345,7 @@ class _EqualizerSheetState extends State<_EqualizerSheet> {
                             icon: st.volume <= 0.01
                                 ? Icons.volume_off_outlined
                                 : Icons.volume_up_outlined,
-                            tooltip: 'Без звука',
+                            tooltip: tr('Mute', 'Без звука'),
                             onIconTap: player.toggleMute,
                             value: st.volume,
                             min: 0.0,
@@ -352,7 +359,7 @@ class _EqualizerSheetState extends State<_EqualizerSheet> {
                           MetroSlider(
                             colors: colors,
                             icon: Icons.speed,
-                            tooltip: 'Сбросить скорость',
+                            tooltip: tr('Reset speed', 'Сбросить скорость'),
                             onIconTap: () => player.setSpeed(1.0),
                             value: st.speed,
                             min: 0.5,
