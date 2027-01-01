@@ -21,6 +21,8 @@ class PlatformMediaBridge {
   StreamSubscription<PressedButton>? _smtcSub;
   _BPMineAudioHandler? _audioHandler;
   bool _initialized = false;
+  bool? _lastSmtcPlaying;
+  String? _lastSmtcMetaKey;
 
   Future<void> init() async {
     if (_initialized) return;
@@ -86,15 +88,22 @@ class PlatformMediaBridge {
     if (smtc == null) return;
     final st = controller.state;
     final tr = st.currentTrack;
-    smtc.setPlaybackStatus(st.isPlaying ? PlaybackStatus.playing : PlaybackStatus.paused);
+    if (st.isPlaying != _lastSmtcPlaying) {
+      _lastSmtcPlaying = st.isPlaying;
+      smtc.setPlaybackStatus(st.isPlaying ? PlaybackStatus.playing : PlaybackStatus.paused);
+    }
     if (tr != null) {
-      smtc.updateMetadata(
-        MusicMetadata(
-          title: tr.title,
-          artist: tr.artists,
-          thumbnail: tr.thumbnailUrl.isNotEmpty ? tr.thumbnailUrl : null,
-        ),
-      );
+      final metaKey = '${tr.id}|${tr.title}|${tr.artists}|${tr.thumbnailUrl}';
+      if (metaKey != _lastSmtcMetaKey) {
+        _lastSmtcMetaKey = metaKey;
+        smtc.updateMetadata(
+          MusicMetadata(
+            title: tr.title,
+            artist: tr.artists,
+            thumbnail: tr.thumbnailUrl.isNotEmpty ? tr.thumbnailUrl : null,
+          ),
+        );
+      }
     }
   }
 
@@ -116,42 +125,53 @@ class _BPMineAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   final PlayerController _controller;
+  String? _lastMediaKey;
+  String? _lastPlaybackKey;
 
   void syncFromController() {
     final st = _controller.state;
     final tr = st.currentTrack;
     if (tr != null) {
-      mediaItem.add(
-        MediaItem(
-          id: tr.id,
-          title: tr.title,
-          artist: tr.artists,
-          duration: Duration(milliseconds: tr.durationMs),
-          artUri: tr.thumbnailUrl.isNotEmpty ? Uri.tryParse(tr.thumbnailUrl) : null,
+      final mediaKey = '${tr.id}|${tr.title}|${tr.artists}|${tr.durationMs}|${tr.thumbnailUrl}';
+      if (mediaKey != _lastMediaKey) {
+        _lastMediaKey = mediaKey;
+        mediaItem.add(
+          MediaItem(
+            id: tr.id,
+            title: tr.title,
+            artist: tr.artists,
+            duration: Duration(milliseconds: tr.durationMs),
+            artUri: tr.thumbnailUrl.isNotEmpty ? Uri.tryParse(tr.thumbnailUrl) : null,
+          ),
+        );
+      }
+    }
+    final playbackKey =
+        '${tr?.id}|${st.isPlaying}|${st.isBuffering}|${st.speed}|${_controller.seekRevision}';
+    if (playbackKey != _lastPlaybackKey) {
+      _lastPlaybackKey = playbackKey;
+      playbackState.add(
+        PlaybackState(
+          controls: [
+            MediaControl.skipToPrevious,
+            st.isPlaying ? MediaControl.pause : MediaControl.play,
+            MediaControl.skipToNext,
+          ],
+          systemActions: const {
+            MediaAction.seek,
+            MediaAction.playPause,
+            MediaAction.skipToNext,
+            MediaAction.skipToPrevious,
+          },
+          processingState: st.isBuffering
+              ? AudioProcessingState.buffering
+              : (tr != null ? AudioProcessingState.ready : AudioProcessingState.idle),
+          playing: st.isPlaying,
+          updatePosition: st.position,
+          speed: st.speed,
         ),
       );
     }
-    playbackState.add(
-      PlaybackState(
-        controls: [
-          MediaControl.skipToPrevious,
-          st.isPlaying ? MediaControl.pause : MediaControl.play,
-          MediaControl.skipToNext,
-        ],
-        systemActions: const {
-          MediaAction.seek,
-          MediaAction.playPause,
-          MediaAction.skipToNext,
-          MediaAction.skipToPrevious,
-        },
-        processingState: st.isBuffering
-            ? AudioProcessingState.buffering
-            : (tr != null ? AudioProcessingState.ready : AudioProcessingState.idle),
-        playing: st.isPlaying,
-        updatePosition: st.position,
-        speed: st.speed,
-      ),
-    );
   }
 
   @override
