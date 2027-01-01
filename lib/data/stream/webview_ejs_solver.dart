@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:http/http.dart' as http;
+import 'package:path/path.dart' as p;
 import 'package:youtube_explode_dart/js_challenge.dart';
 
 import '../../core/log_buffer.dart';
@@ -19,9 +20,16 @@ typedef EjsRequestHandler = Future<void> Function(
 /// bundled `yt-dlp/ejs` v0.9.0 inside a DOM-less Web Worker hosted over
 /// loopback HTTP in `HeadlessInAppWebView`.
 class WebViewEjsSolver extends BaseEJSSolver {
-  WebViewEjsSolver({this.logs});
+  WebViewEjsSolver({
+    this.logs,
+    this.cacheDir,
+    this.idleTimeout = const Duration(seconds: 90),
+  });
 
   final LogBuffer? logs;
+  final String? cacheDir;
+  final Duration idleTimeout;
+  Timer? _idleTimer;
 
   String? _ejsBaseUrl;
   String? _workerScript;
@@ -68,23 +76,79 @@ class WebViewEjsSolver extends BaseEJSSolver {
   }
 
   Future<({String playerUrl, int sts})> _fetchPlayerMetadata() async {
-    final iframeResp = await http.get(
-      Uri.parse('https://www.youtube.com/iframe_api'),
-      headers: const {'User-Agent': 'Mozilla/5.0'},
-    );
-    if (iframeResp.statusCode != 200) {
-      throw Exception('fetch iframe_api failed: HTTP ${iframeResp.statusCode}');
-    }
-    final hash = extractPlayerHash(iframeResp.body);
-    if (hash == null || hash.isEmpty) {
-      throw Exception('could not find player hash in iframe_api');
-    }
-    final playerUrl = 'https://www.youtube.com/s/player/$hash/player_es6.vflset/en_US/base.js';
+    final ejsDirPath = cacheDir != null ? p.join(cacheDir!, 'ejs') : null;
+    String? hash;
+    String? playerUrl;
 
-    final baseResp = await http.get(
-      Uri.parse(playerUrl),
-      headers: const {'User-Agent': 'Mozilla/5.0'},
-    );
+    try {
+      final iframeResp = await http
+          .get(
+            Uri.parse('https://www.youtube.com/iframe_api'),
+            headers: const {'User-Agent': 'Mozilla/5.0'},
+          )
+          .timeout(const Duration(seconds: 10));
+      if (iframeResp.statusCode != 200) {
+        throw Exception('fetch iframe_api failed: HTTP ${iframeResp.statusCode}');
+      }
+      hash = extractPlayerHash(iframeResp.body);
+      if (hash == null || hash.isEmpty) {
+        throw Exception('could not find player hash in iframe_api');
+      }
+      playerUrl = 'https://www.youtube.com/s/player/$hash/player_es6.vflset/en_US/base.js';
+    } catch (e) {
+      // Slow/offline fallback: reuse last cached player.js from disk if available.
+      if (ejsDirPath != null) {
+        try {
+          final metaFile = File(p.join(ejsDirPath, 'meta.json'));
+          if (await metaFile.exists()) {
+            final meta = jsonDecode(await metaFile.readAsString()) as Map<String, dynamic>;
+            final cachedHash = (meta['hash'] as String?) ?? '';
+            final cachedUrl = (meta['playerUrl'] as String?) ?? '';
+            final cachedSts = (meta['sts'] as num?)?.toInt() ?? 0;
+            final jsFile = File(p.join(ejsDirPath, '$cachedHash.js'));
+            if (cachedHash.isNotEmpty && cachedUrl.isNotEmpty && await jsFile.exists()) {
+              final body = await jsFile.readAsString();
+              if (body.isNotEmpty) {
+                _cachedPlayerUrl = cachedUrl;
+                _cachedPlayerBody = body;
+                _activePlayerBody = body;
+                _cachedSts = cachedSts;
+                logs?.warn('iframe_api failed ($e); using cached player.js hash=$cachedHash');
+                return (playerUrl: cachedUrl, sts: cachedSts);
+              }
+            }
+          }
+        } catch (_) {}
+      }
+      rethrow;
+    }
+
+    // Check disk cache before downloading ~3 MB base.js.
+    if (ejsDirPath != null) {
+      try {
+        final jsFile = File(p.join(ejsDirPath, '$hash.js'));
+        if (await jsFile.exists()) {
+          final body = await jsFile.readAsString();
+          if (body.isNotEmpty) {
+            final stsMatch = RegExp(r'signatureTimestamp:(\d+)').firstMatch(body);
+            final sts = stsMatch != null ? (int.tryParse(stsMatch.group(1)!) ?? 0) : 0;
+            _cachedPlayerUrl = playerUrl;
+            _cachedPlayerBody = body;
+            _activePlayerBody = body;
+            _cachedSts = sts;
+            logs?.info('loaded cached YouTube player.js hash=$hash sts=$sts bytes=${body.length}');
+            return (playerUrl: playerUrl, sts: sts);
+          }
+        }
+      } catch (_) {}
+    }
+
+    final baseResp = await http
+        .get(
+          Uri.parse(playerUrl),
+          headers: const {'User-Agent': 'Mozilla/5.0'},
+        )
+        .timeout(const Duration(seconds: 25));
     if (baseResp.statusCode != 200) {
       throw Exception('fetch player base.js failed: HTTP ${baseResp.statusCode}');
     }
@@ -96,15 +160,91 @@ class WebViewEjsSolver extends BaseEJSSolver {
     _activePlayerBody = baseResp.body;
     _cachedSts = sts;
     logs?.info('fetched YouTube player.js hash=$hash sts=$sts bytes=${baseResp.body.length}');
+
+    if (ejsDirPath != null) {
+      try {
+        final dir = Directory(ejsDirPath);
+        if (!await dir.exists()) await dir.create(recursive: true);
+        final jsFile = File(p.join(ejsDirPath, '$hash.js'));
+        final tmpJs = File('${jsFile.path}.tmp');
+        await tmpJs.writeAsString(baseResp.body, flush: true);
+        await tmpJs.rename(jsFile.path);
+        final metaFile = File(p.join(ejsDirPath, 'meta.json'));
+        await metaFile.writeAsString(
+          jsonEncode({'hash': hash, 'playerUrl': playerUrl, 'sts': sts}),
+        );
+        // Prune older player.js files.
+        await for (final entity in dir.list(followLinks: false)) {
+          if (entity is File && entity.path.endsWith('.js') && p.basename(entity.path) != '$hash.js') {
+            try {
+              await entity.delete();
+            } catch (_) {}
+          }
+        }
+      } catch (_) {}
+    }
     return (playerUrl: playerUrl, sts: sts);
   }
 
   Future<void> warmup() async {
-    final meta = await ensurePlayerMetadata();
-    await _ensureWebView();
-    if (_v8LoadedPlayerUrl != meta.playerUrl) {
-      await _runSerialized(() => _solveInternal(meta.playerUrl, const []));
+    // Only warm lightweight player metadata; launch the headless WebView lazily on first solve.
+    await ensurePlayerMetadata();
+    if (cacheDir != null) {
+      _cachedPlayerBody = null;
+      _activePlayerBody = null;
     }
+  }
+
+  void _resetIdleTimer() {
+    _idleTimer?.cancel();
+    if (idleTimeout <= Duration.zero) return;
+    _idleTimer = Timer(idleTimeout, releaseIdleResources);
+  }
+
+  void releaseIdleResources() {
+    if (_pending.isNotEmpty) {
+      _resetIdleTimer();
+      return;
+    }
+    _idleTimer?.cancel();
+    _idleTimer = null;
+    if (_webView != null || _activePlayerBody != null || _cachedPlayerBody != null || _workerScript != null) {
+      _webView?.dispose();
+      _webView = null;
+      _controller = null;
+      _initFuture = null;
+      _workerReady = null;
+      _v8LoadedPlayerUrl = null;
+      _activePlayerBody = null;
+      _cachedPlayerBody = null;
+      _workerScript = null;
+      logs?.info('released idle WebViewEjsSolver');
+    }
+  }
+
+  Future<String> _readPlayerBodyForUrl(String playerUrl) async {
+    final existing = _activePlayerBody ?? _cachedPlayerBody;
+    if (_cachedPlayerUrl == playerUrl && existing != null && existing.isNotEmpty) {
+      return existing;
+    }
+    final hash = extractPlayerHash(playerUrl);
+    if (cacheDir != null && hash != null && hash.isNotEmpty) {
+      try {
+        final jsFile = File(p.join(cacheDir!, 'ejs', '$hash.js'));
+        if (await jsFile.exists()) {
+          final body = await jsFile.readAsString();
+          if (body.isNotEmpty) return body;
+        }
+      } catch (_) {}
+    }
+    final resp = await http.get(
+      Uri.parse(playerUrl),
+      headers: const {'User-Agent': 'Mozilla/5.0'},
+    );
+    if (resp.statusCode != 200) {
+      throw Exception('fetch player script failed: HTTP ${resp.statusCode}');
+    }
+    return resp.body;
   }
 
   Future<T> _runSerialized<T>(Future<T> Function() fn) {
@@ -296,6 +436,7 @@ self.postMessage({id: 0, json: JSON.stringify({type: "worker_ready", jscType: ty
       req.response.headers.set(HttpHeaders.cacheControlHeader, 'no-store');
       req.response.add(utf8.encode(script));
       await req.response.close();
+      _workerScript = null;
       return;
     }
 
@@ -309,6 +450,10 @@ self.postMessage({id: 0, json: JSON.stringify({type: "worker_ready", jscType: ty
       req.response.headers.set(HttpHeaders.cacheControlHeader, 'no-store');
       req.response.add(utf8.encode(body));
       await req.response.close();
+      if (cacheDir != null) {
+        _activePlayerBody = null;
+        _cachedPlayerBody = null;
+      }
       return;
     }
 
@@ -402,18 +547,7 @@ self.postMessage({id: 0, json: JSON.stringify({type: "worker_ready", jscType: ty
     await _ensureWebView();
 
     if (_v8LoadedPlayerUrl != playerUrl) {
-      if (_cachedPlayerUrl == playerUrl && _cachedPlayerBody != null) {
-        _activePlayerBody = _cachedPlayerBody;
-      } else {
-        final resp = await http.get(
-          Uri.parse(playerUrl),
-          headers: const {'User-Agent': 'Mozilla/5.0'},
-        );
-        if (resp.statusCode != 200) {
-          throw Exception('fetch player script failed: HTTP ${resp.statusCode}');
-        }
-        _activePlayerBody = resp.body;
-      }
+      _activePlayerBody = await _readPlayerBodyForUrl(playerUrl);
     }
 
     final resultJson = await _postToWorker({
@@ -427,6 +561,10 @@ self.postMessage({id: 0, json: JSON.stringify({type: "worker_ready", jscType: ty
       throw Exception('EJS solver error: ${data['error'] ?? data['type']}');
     }
     _v8LoadedPlayerUrl = playerUrl;
+    if (cacheDir != null) {
+      _activePlayerBody = null;
+      _cachedPlayerBody = null;
+    }
     return data;
   }
 
@@ -470,12 +608,16 @@ self.postMessage({id: 0, json: JSON.stringify({type: "worker_ready", jscType: ty
         final decoded = entry.value as String?;
         for (final typeEntry in uncached.entries) {
           if (typeEntry.value.contains(ch) && decoded != null) {
+            if (_localSigCache.length >= 256) {
+              _localSigCache.remove(_localSigCache.keys.first);
+            }
             _localSigCache[(playerUrl, ch, typeEntry.key)] = decoded;
           }
         }
         cachedResults[ch] = decoded;
       }
     }
+    _resetIdleTimer();
     logs?.info('WebViewEjsSolver solved ${cachedResults.length} challenge(s)');
     return cachedResults;
   }
@@ -487,6 +629,8 @@ self.postMessage({id: 0, json: JSON.stringify({type: "worker_ready", jscType: ty
 
   @override
   void dispose() {
+    _idleTimer?.cancel();
+    _idleTimer = null;
     for (final c in _pending.values) {
       if (!c.isCompleted) {
         c.completeError(Exception('WebViewEjsSolver disposed'));

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:youtube_explode_dart/js_challenge.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
@@ -10,6 +11,54 @@ import '../../core/log_buffer.dart';
 import '../innertube/auth_config.dart';
 import '../innertube/innertube_client.dart';
 import 'webview_ejs_solver.dart';
+
+enum StreamQuality {
+  auto,
+  low,
+  medium,
+  high,
+  max;
+
+  static StreamQuality fromString(String value) => switch (value.toLowerCase()) {
+        'low' => StreamQuality.low,
+        'medium' => StreamQuality.medium,
+        'high' => StreamQuality.high,
+        'max' => StreamQuality.max,
+        _ => StreamQuality.auto,
+      };
+
+  int get targetBitrateBps => switch (this) {
+        StreamQuality.low => 56000,
+        StreamQuality.medium => 85000,
+        StreamQuality.high => 145000,
+        StreamQuality.max => 320000,
+        StreamQuality.auto => 145000,
+      };
+
+  int get level => switch (this) {
+        StreamQuality.low => 1,
+        StreamQuality.medium => 2,
+        StreamQuality.high => 3,
+        StreamQuality.max => 4,
+        StreamQuality.auto => 0,
+      };
+
+  String get labelRu => switch (this) {
+        StreamQuality.auto => 'Авто',
+        StreamQuality.low => 'Экономия',
+        StreamQuality.medium => 'Среднее',
+        StreamQuality.high => 'Высокое',
+        StreamQuality.max => 'Максимум',
+      };
+
+  String get detailRu => switch (this) {
+        StreamQuality.auto => 'Авто',
+        StreamQuality.low => 'Экономия (~56 кбит/с)',
+        StreamQuality.medium => 'Среднее (~85 кбит/с)',
+        StreamQuality.high => 'Высокое (~145 кбит/с)',
+        StreamQuality.max => 'Максимум (до 256+ кбит/с)',
+      };
+}
 
 class ResolvedStream {
   final String videoId;
@@ -63,31 +112,93 @@ class StreamResolver {
     required this.innertube,
     this.logs,
     this.maxCacheEntries = 32,
+    String? cacheDir,
+    this.qualityProvider,
+    this.autoTierProvider,
     WebViewEjsSolver? jsSolver,
   }) : _jsSolver = jsSolver ??
-            ((Platform.isWindows || Platform.isAndroid) ? WebViewEjsSolver(logs: logs) : null) {
+            ((Platform.isWindows || Platform.isAndroid)
+                ? WebViewEjsSolver(logs: logs, cacheDir: cacheDir)
+                : null) {
     _yt = _createYoutubeExplode();
   }
 
   final InnertubeClient innertube;
   final LogBuffer? logs;
   final int maxCacheEntries;
+  final StreamQuality Function()? qualityProvider;
+  StreamQuality Function()? autoTierProvider;
   final WebViewEjsSolver? _jsSolver;
 
   final LinkedHashMap<String, ResolvedStream> _cache = LinkedHashMap();
+  final Map<String, Future<ResolvedStream>> _inFlight = {};
+  final Map<String, Set<int>> _blockedItags = {};
+  HttpClient? _probeClient;
   late YoutubeExplode _yt;
+
+  StreamQuality get effectiveQuality {
+    final q = qualityProvider?.call() ?? StreamQuality.auto;
+    if (q != StreamQuality.auto) return q;
+    return autoTierProvider?.call() ?? StreamQuality.high;
+  }
+
+  static StreamQuality tierFromBitrate(int bitrateBps, {int itag = 0}) {
+    switch (itag) {
+      case 249:
+      case 139:
+      case 599:
+      case 600:
+        return StreamQuality.low;
+      case 250:
+      case 18:
+        return StreamQuality.medium;
+      case 251:
+      case 140:
+        return StreamQuality.high;
+      case 141:
+      case 774:
+      case 256:
+      case 258:
+        return StreamQuality.max;
+    }
+    if (bitrateBps <= 68000) return StreamQuality.low;
+    if (bitrateBps <= 110000) return StreamQuality.medium;
+    if (bitrateBps <= 192000) return StreamQuality.high;
+    return StreamQuality.max;
+  }
+
+  static int audioBitrateKbps(int bitrateBps, {int itag = 0}) {
+    if (itag == 18 || bitrateBps <= 0) {
+      return switch (itag) {
+        249 => 50,
+        139 => 48,
+        250 => 70,
+        18 => 96,
+        140 => 128,
+        251 => 160,
+        141 => 256,
+        774 => 256,
+        _ => bitrateBps > 0 ? (bitrateBps / 1000).round() : 0,
+      };
+    }
+    return (bitrateBps / 1000).round();
+  }
 
   YoutubeExplode _createYoutubeExplode() {
     final client = _AuthYoutubeHttpClient(() => innertube.auth);
     return YoutubeExplode(httpClient: client, jsSolver: _jsSolver);
   }
 
-  void invalidate(String videoId) {
+  void invalidate(String videoId, {int? failedItag}) {
     _cache.remove(videoId);
+    if (failedItag != null && failedItag > 0) {
+      _blockedItags.putIfAbsent(videoId, () => <int>{}).add(failedItag);
+    }
   }
 
   void clearCache() {
     _cache.clear();
+    _blockedItags.clear();
     _yt.close();
     _yt = _createYoutubeExplode();
   }
@@ -108,16 +219,36 @@ class StreamResolver {
     );
   }
 
+  void releaseIdleResources() {
+    _jsSolver?.releaseIdleResources();
+    _probeClient?.close(force: false);
+    _probeClient = null;
+  }
+
   void dispose() {
+    _probeClient?.close(force: true);
+    _probeClient = null;
     _yt.close();
     _jsSolver?.dispose();
   }
 
-  Future<ResolvedStream> resolve(String videoId) async {
+  Future<ResolvedStream> resolve(String videoId) {
     final cached = _cache[videoId];
     if (cached != null && !cached.isExpired) {
-      return cached;
+      return Future.value(cached);
     }
+    final existing = _inFlight[videoId];
+    if (existing != null) return existing;
+    final future = _resolveUncached(videoId).whenComplete(() {
+      _inFlight.remove(videoId);
+    });
+    _inFlight[videoId] = future;
+    return future;
+  }
+
+  Future<ResolvedStream> _resolveUncached(String videoId) async {
+    final targetTier = effectiveQuality;
+    final blocked = _blockedItags[videoId] ?? const <int>{};
 
     String? playerUrl;
     int sts = 0;
@@ -148,7 +279,13 @@ class StreamResolver {
           logs?.warn('innertube $lastError');
           continue;
         }
-        final candidates = _selectFormatCandidates(cc, pr.formats, pr.adaptiveFormats);
+        final candidates = selectFormatCandidates(
+          cc,
+          pr.formats,
+          pr.adaptiveFormats,
+          targetQuality: targetTier,
+          blockedItags: blocked,
+        );
         if (candidates.isEmpty) {
           lastError = '${cc.clientName}: no audio formats';
           logs?.warn('innertube $lastError');
@@ -198,7 +335,13 @@ class StreamResolver {
       StreamInfo? chosen;
       if (manifest.audioOnly.isNotEmpty) {
         final sorted = manifest.audioOnly.toList()
-          ..sort((a, b) => b.bitrate.bitsPerSecond.compareTo(a.bitrate.bitsPerSecond));
+          ..sort((a, b) => switch (targetTier) {
+                StreamQuality.low => a.bitrate.bitsPerSecond.compareTo(b.bitrate.bitsPerSecond),
+                StreamQuality.max => b.bitrate.bitsPerSecond.compareTo(a.bitrate.bitsPerSecond),
+                _ => (a.bitrate.bitsPerSecond - targetTier.targetBitrateBps)
+                    .abs()
+                    .compareTo((b.bitrate.bitsPerSecond - targetTier.targetBitrateBps).abs()),
+              });
         chosen = sorted.first;
       } else if (manifest.muxed.isNotEmpty) {
         chosen = manifest.muxed.withHighestBitrate();
@@ -226,29 +369,58 @@ class StreamResolver {
     throw Exception('Не удалось получить аудиопоток для $videoId (${lastError ?? "unknown error"})');
   }
 
-  List<AdaptiveFormat> _selectFormatCandidates(
+  @visibleForTesting
+  static List<AdaptiveFormat> selectFormatCandidates(
     ClientContext cc,
     List<AdaptiveFormat> progressive,
-    List<AdaptiveFormat> adaptive,
-  ) {
+    List<AdaptiveFormat> adaptive, {
+    StreamQuality targetQuality = StreamQuality.high,
+    Set<int> blockedItags = const {},
+  }) {
     bool hasSource(AdaptiveFormat f) => f.url.isNotEmpty || f.signatureCipher.isNotEmpty;
+    final tier = targetQuality == StreamQuality.auto ? StreamQuality.high : targetQuality;
 
-    final prog = progressive.where(hasSource).toList()
-      ..sort((a, b) => (a.itag == 18 ? 0 : 1).compareTo(b.itag == 18 ? 0 : 1));
-    final audio = adaptive
+    final allProg = progressive.where(hasSource).toList();
+    final filteredProg = blockedItags.isEmpty
+        ? allProg
+        : allProg.where((f) => !blockedItags.contains(f.itag)).toList();
+
+    final allAudio = adaptive
         .where((f) => hasSource(f) && f.mimeType.toLowerCase().startsWith('audio/'))
-        .toList()
+        .toList();
+    final filteredAudio = blockedItags.isEmpty
+        ? allAudio
+        : allAudio.where((f) => !blockedItags.contains(f.itag)).toList();
+
+    final useFallback = filteredProg.isEmpty && filteredAudio.isEmpty;
+    final prog = (useFallback ? allProg : filteredProg)
+      ..sort((a, b) => (a.itag == 18 ? 0 : 1).compareTo(b.itag == 18 ? 0 : 1));
+    final audio = (useFallback ? allAudio : filteredAudio)
       ..sort((a, b) {
-        final aOpus = a.mimeType.toLowerCase().contains('opus') ? 0 : 1;
-        final bOpus = b.mimeType.toLowerCase().contains('opus') ? 0 : 1;
-        if (aOpus != bOpus) return aOpus.compareTo(bOpus);
         final ab = a.averageBitrate > 0 ? a.averageBitrate : a.bitrate;
         final bb = b.averageBitrate > 0 ? b.averageBitrate : b.bitrate;
-        return bb.compareTo(ab);
+        final aOpus = a.mimeType.toLowerCase().contains('opus') ? 0 : 1;
+        final bOpus = b.mimeType.toLowerCase().contains('opus') ? 0 : 1;
+        if (tier == StreamQuality.low) {
+          final cmp = ab.compareTo(bb);
+          return cmp != 0 ? cmp : aOpus.compareTo(bOpus);
+        }
+        if (tier == StreamQuality.max) {
+          if (aOpus != bOpus) return aOpus.compareTo(bOpus);
+          return bb.compareTo(ab);
+        }
+        final target = tier.targetBitrateBps;
+        final ad = (ab - target).abs();
+        final bd = (bb - target).abs();
+        final cmp = ad.compareTo(bd);
+        return cmp != 0 ? cmp : aOpus.compareTo(bOpus);
       });
 
+    if (tier == StreamQuality.low || tier == StreamQuality.medium || tier == StreamQuality.max) {
+      return [...audio, ...prog];
+    }
     if (cc.clientName == 'WEB_REMIX') {
-      // Avoid PO Token 403 cutoff past ~1 MB on web adaptive formats.
+      // Avoid PO Token 403 cutoff past ~1 MB on web adaptive formats for default high tier.
       return [...prog, if (audio.isNotEmpty) audio.first];
     }
     return [if (audio.isNotEmpty) audio.first, ...prog];
@@ -315,12 +487,14 @@ class StreamResolver {
   }
 
   Future<int> _probeContentLength(String streamUrl, Map<String, String> headers) async {
-    final client = HttpClient();
+    final client = _probeClient ??= (HttpClient()
+      ..connectionTimeout = const Duration(seconds: 8)
+      ..idleTimeout = const Duration(seconds: 30));
     try {
-      final req = await client.getUrl(Uri.parse(streamUrl));
+      final req = await client.getUrl(Uri.parse(streamUrl)).timeout(const Duration(seconds: 6));
       headers.forEach(req.headers.set);
       req.headers.set(HttpHeaders.rangeHeader, 'bytes=0-0');
-      final resp = await req.close();
+      final resp = await req.close().timeout(const Duration(seconds: 6));
       await resp.drain<void>();
       final cr = resp.headers.value(HttpHeaders.contentRangeHeader);
       if (cr != null) {
@@ -329,10 +503,7 @@ class StreamResolver {
           return int.tryParse(cr.substring(slash + 1)) ?? 0;
         }
       }
-    } catch (_) {
-    } finally {
-      client.close();
-    }
+    } catch (_) {}
     return 0;
   }
 
