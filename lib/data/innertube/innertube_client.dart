@@ -6,6 +6,7 @@ class TrackItem {
   final String id;
   final String title;
   final String artists;
+  final String artistId;
   final int durationMs;
   final String thumbnailUrl;
   final bool isLocal;
@@ -16,6 +17,7 @@ class TrackItem {
     required this.id,
     required this.title,
     this.artists = '',
+    this.artistId = '',
     this.durationMs = 0,
     this.thumbnailUrl = '',
     this.isLocal = false,
@@ -27,6 +29,7 @@ class TrackItem {
     String? id,
     String? title,
     String? artists,
+    String? artistId,
     int? durationMs,
     String? thumbnailUrl,
     bool? isLocal,
@@ -37,6 +40,7 @@ class TrackItem {
       id: id ?? this.id,
       title: title ?? this.title,
       artists: artists ?? this.artists,
+      artistId: artistId ?? this.artistId,
       durationMs: durationMs ?? this.durationMs,
       thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
       isLocal: isLocal ?? this.isLocal,
@@ -44,6 +48,70 @@ class TrackItem {
       explicit: explicit ?? this.explicit,
     );
   }
+}
+
+class TrackPage {
+  final List<TrackItem> items;
+  final String? continuation;
+
+  const TrackPage({required this.items, this.continuation});
+
+  bool get hasMore => continuation != null && continuation!.isNotEmpty;
+}
+
+enum BrowseEntityKind { artist, album, playlist }
+
+class BrowseEntity {
+  final String browseId;
+  final String title;
+  final String subtitle;
+  final String thumbnailUrl;
+  final BrowseEntityKind kind;
+
+  const BrowseEntity({
+    required this.browseId,
+    required this.title,
+    this.subtitle = '',
+    this.thumbnailUrl = '',
+    required this.kind,
+  });
+}
+
+class BrowseEntityPage {
+  final List<BrowseEntity> items;
+  final String? continuation;
+
+  const BrowseEntityPage({required this.items, this.continuation});
+
+  bool get hasMore => continuation != null && continuation!.isNotEmpty;
+}
+
+class ArtistProfile {
+  final String browseId;
+  final String name;
+  final String subtitle;
+  final String description;
+  final String thumbnailUrl;
+  final List<TrackItem> topSongs;
+  final String? songsBrowseId;
+  final String? songsContinuation;
+  final bool usedSearchFallback;
+  final List<BrowseEntity> albums;
+  final List<BrowseEntity> relatedArtists;
+
+  const ArtistProfile({
+    required this.browseId,
+    required this.name,
+    this.subtitle = '',
+    this.description = '',
+    this.thumbnailUrl = '',
+    this.topSongs = const [],
+    this.songsBrowseId,
+    this.songsContinuation,
+    this.usedSearchFallback = false,
+    this.albums = const [],
+    this.relatedArtists = const [],
+  });
 }
 
 class ClientContext {
@@ -221,6 +289,10 @@ class InnertubeClient {
             );
 
   static const filterSong = 'EgWKAQIIAWoOEAMQBBAJEAoQBRAQEBU%3D';
+  static const filterVideo = 'EgWKAQIQAWoOEAMQBBAJEAoQBRAQEBU%3D';
+  static const filterAlbum = 'EgWKAQIYAWoOEAMQBBAJEAoQBRAQEBU%3D';
+  static const filterArtist = 'EgWKAQIgAWoOEAMQBBAJEAoQBRAQEBU%3D';
+  static const filterPlaylist = 'EgeKAQQoAEABag4QAxAEEAkQChAFEBAQFQ%3D%3D';
 
   final Dio _dio;
   AuthConfig _auth = const AuthConfig();
@@ -255,12 +327,34 @@ class InnertubeClient {
   }
 
   Future<List<TrackItem>> searchSongs(String query) async {
-    final trimmed = query.trim();
-    if (trimmed.isEmpty) return const [];
+    return (await searchSongsPage(query)).items;
+  }
+
+  /// Searches YouTube Music songs/videos with optional remote [continuation] paging.
+  Future<TrackPage> searchSongsPage(
+    String query, {
+    String? continuation,
+    String params = filterSong,
+  }) async {
     const cc = ClientContext.webRemix;
+    if (continuation != null && continuation.isNotEmpty) {
+      final enc = Uri.encodeQueryComponent(continuation);
+      final body = cc.toPayload()..['continuation'] = continuation;
+      final resp = await _dio.post<Map<String, dynamic>>(
+        '${cc.baseUrl}/search?prettyPrint=false&ctoken=$enc&continuation=$enc&type=next',
+        data: body,
+        options: Options(headers: _headersFor(cc)),
+      );
+      final data = resp.data;
+      if (data == null) return const TrackPage(items: []);
+      return parseSearchPage(data);
+    }
+
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return const TrackPage(items: []);
     final body = cc.toPayload()
       ..['query'] = trimmed
-      ..['params'] = filterSong;
+      ..['params'] = params;
 
     final resp = await _dio.post<Map<String, dynamic>>(
       '${cc.baseUrl}/search?prettyPrint=false',
@@ -268,8 +362,627 @@ class InnertubeClient {
       options: Options(headers: _headersFor(cc)),
     );
     final data = resp.data;
+    if (data == null) return const TrackPage(items: []);
+    return parseSearchPage(data);
+  }
+
+  /// Searches YouTube Music artists, albums, or playlists with optional [continuation].
+  Future<BrowseEntityPage> searchEntitiesPage(
+    String query, {
+    required String params,
+    required BrowseEntityKind kind,
+    String? continuation,
+  }) async {
+    const cc = ClientContext.webRemix;
+    if (continuation != null && continuation.isNotEmpty) {
+      final enc = Uri.encodeQueryComponent(continuation);
+      final body = cc.toPayload()..['continuation'] = continuation;
+      final resp = await _dio.post<Map<String, dynamic>>(
+        '${cc.baseUrl}/search?prettyPrint=false&ctoken=$enc&continuation=$enc&type=next',
+        data: body,
+        options: Options(headers: _headersFor(cc)),
+      );
+      final data = resp.data;
+      if (data == null) return const BrowseEntityPage(items: []);
+      return BrowseEntityPage(
+        items: parseSearchEntities(data, kind),
+        continuation: extractContinuation(data),
+      );
+    }
+
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return const BrowseEntityPage(items: []);
+    final body = cc.toPayload()
+      ..['query'] = trimmed
+      ..['params'] = params;
+
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '${cc.baseUrl}/search?prettyPrint=false',
+      data: body,
+      options: Options(headers: _headersFor(cc)),
+    );
+    final data = resp.data;
+    if (data == null) return const BrowseEntityPage(items: []);
+    return BrowseEntityPage(
+      items: parseSearchEntities(data, kind),
+      continuation: extractContinuation(data),
+    );
+  }
+
+  /// Parses nested `musicResponsiveListItemRenderer` nodes into [BrowseEntity] items.
+  static List<BrowseEntity> parseSearchEntities(
+    Map<String, dynamic> root,
+    BrowseEntityKind kind,
+  ) {
+    final out = <BrowseEntity>[];
+    final seen = <String>{};
+
+    void walk(dynamic node) {
+      if (node is Map<String, dynamic>) {
+        final item = node['musicResponsiveListItemRenderer'];
+        if (item is Map<String, dynamic>) {
+          final nav = item['navigationEndpoint'] as Map<String, dynamic>?;
+          final browseId = (nav?['browseEndpoint']?['browseId'] as String?) ?? '';
+          if (browseId.isNotEmpty && seen.add(browseId)) {
+            final flexCols = (item['flexColumns'] as List?) ?? const [];
+            final title = flexCols.isNotEmpty
+                ? _columnRuns(flexCols[0])
+                    .map((r) => (r['text'] as String?) ?? '')
+                    .join()
+                    .trim()
+                : '';
+            final subtitle = flexCols.length > 1
+                ? _columnRuns(flexCols[1])
+                    .map((r) => (r['text'] as String?) ?? '')
+                    .join()
+                    .trim()
+                : '';
+            String thumbUrl = '';
+            final thumbs = item['thumbnail']?['musicThumbnailRenderer']
+                ?['thumbnail']?['thumbnails'] as List?;
+            if (thumbs != null && thumbs.isNotEmpty) {
+              final last = thumbs.last as Map<String, dynamic>?;
+              thumbUrl = (last?['url'] as String?) ?? '';
+            }
+            if (title.isNotEmpty) {
+              out.add(BrowseEntity(
+                browseId: browseId,
+                title: title,
+                subtitle: subtitle,
+                thumbnailUrl: thumbUrl,
+                kind: kind,
+              ));
+            }
+          }
+          return;
+        }
+        for (final v in node.values) {
+          walk(v);
+        }
+      } else if (node is List) {
+        for (final el in node) {
+          walk(el);
+        }
+      }
+    }
+
+    walk(root);
+    return out;
+  }
+
+  /// Fetches live autocomplete suggestions from YouTube Music.
+  Future<List<String>> getSearchSuggestions(String input) async {
+    final trimmed = input.trim();
+    if (trimmed.isEmpty) return const [];
+    const cc = ClientContext.webRemix;
+    final body = cc.toPayload()..['input'] = trimmed;
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '${cc.baseUrl}/music/get_search_suggestions?prettyPrint=false',
+      data: body,
+      options: Options(headers: _headersFor(cc)),
+    );
+    final data = resp.data;
     if (data == null) return const [];
-    return parseSearchSongs(data);
+    return parseSearchSuggestions(data);
+  }
+
+  static List<String> parseSearchSuggestions(Map<String, dynamic> root) {
+    final out = <String>[];
+    final seen = <String>{};
+
+    void walk(dynamic node) {
+      if (out.length >= 8) return;
+      if (node is Map<String, dynamic>) {
+        final s = node['searchSuggestionRenderer'];
+        if (s is Map<String, dynamic>) {
+          final navQ = (s['navigationEndpoint']?['searchEndpoint']?['query'] as String?)?.trim();
+          String text = navQ ?? '';
+          if (text.isEmpty) {
+            final runs = (s['suggestion']?['runs'] as List?)
+                    ?.whereType<Map<String, dynamic>>() ??
+                const [];
+            text = runs.map((r) => (r['text'] as String?) ?? '').join().trim();
+          }
+          if (text.isNotEmpty && seen.add(text.toLowerCase())) {
+            out.add(text);
+          }
+          return;
+        }
+        for (final v in node.values) {
+          walk(v);
+        }
+      } else if (node is List) {
+        for (final el in node) {
+          walk(el);
+        }
+      }
+    }
+
+    walk(root);
+    return out;
+  }
+
+  /// Browses an artist, album, or playlist collection and returns a page of tracks.
+  Future<TrackPage> browseCollectionPage(
+    String browseId, {
+    String? continuation,
+    String fallbackArtist = '',
+    String fallbackThumbnail = '',
+  }) async {
+    const cc = ClientContext.webRemix;
+    if (continuation != null && continuation.isNotEmpty) {
+      final enc = Uri.encodeQueryComponent(continuation);
+      final body = cc.toPayload()..['continuation'] = continuation;
+      final resp = await _dio.post<Map<String, dynamic>>(
+        '${cc.baseUrl}/browse?prettyPrint=false&ctoken=$enc&continuation=$enc&type=next',
+        data: body,
+        options: Options(headers: _headersFor(cc)),
+      );
+      final data = resp.data;
+      if (data == null) return const TrackPage(items: []);
+      return parseBrowseTracks(
+        data,
+        fallbackArtist: fallbackArtist,
+        fallbackThumbnail: fallbackThumbnail,
+      );
+    }
+
+    final id = browseId.trim();
+    if (id.isEmpty) return const TrackPage(items: []);
+    final body = cc.toPayload()..['browseId'] = id;
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '${cc.baseUrl}/browse?prettyPrint=false',
+      data: body,
+      options: Options(headers: _headersFor(cc)),
+    );
+    final data = resp.data;
+    if (data == null) return const TrackPage(items: []);
+
+    if (id.startsWith('UC')) {
+      final songsBrowseId = _extractArtistSongsBrowseId(data);
+      if (songsBrowseId != null && songsBrowseId.isNotEmpty) {
+        final songsResp = await _dio.post<Map<String, dynamic>>(
+          '${cc.baseUrl}/browse?prettyPrint=false',
+          data: cc.toPayload()..['browseId'] = songsBrowseId,
+          options: Options(headers: _headersFor(cc)),
+        );
+        final songsData = songsResp.data;
+        if (songsData != null) {
+          final songsPage = parseBrowseTracks(
+            songsData,
+            fallbackArtist: fallbackArtist,
+            fallbackThumbnail: fallbackThumbnail,
+          );
+          if (songsPage.items.isNotEmpty) return songsPage;
+        }
+      }
+    }
+
+    return parseBrowseTracks(
+      data,
+      fallbackArtist: fallbackArtist,
+      fallbackThumbnail: fallbackThumbnail,
+    );
+  }
+
+  static String? _extractArtistSongsBrowseId(Map<String, dynamic> root) {
+    String? walk(dynamic node) {
+      if (node is Map<String, dynamic>) {
+        final shelf = node['musicShelfRenderer'];
+        if (shelf is Map<String, dynamic>) {
+          final bid = shelf['bottomEndpoint']?['browseEndpoint']?['browseId'];
+          if (bid is String && (bid.startsWith('VL') || bid.startsWith('MPAD'))) {
+            return bid;
+          }
+        }
+        for (final v in node.values) {
+          final found = walk(v);
+          if (found != null) return found;
+        }
+      } else if (node is List) {
+        for (final el in node) {
+          final found = walk(el);
+          if (found != null) return found;
+        }
+      }
+      return null;
+    }
+
+    return walk(root);
+  }
+
+  /// Fetches and parses a YouTube Music artist profile by [browseId] or [artistName].
+  Future<ArtistProfile> fetchArtistProfile({
+    String? browseId,
+    required String artistName,
+    String fallbackThumbnail = '',
+  }) async {
+    final primaryName = artistName.split(',').first.trim().isNotEmpty
+        ? artistName.split(',').first.trim()
+        : artistName.trim();
+    String id = (browseId ?? '').trim();
+    if (!id.startsWith('UC')) {
+      id = '';
+      if (primaryName.isNotEmpty) {
+        final search = await searchEntitiesPage(
+          primaryName,
+          params: filterArtist,
+          kind: BrowseEntityKind.artist,
+        );
+        if (search.items.isNotEmpty) {
+          final lower = primaryName.toLowerCase();
+          final exact = search.items.where((e) => e.title.toLowerCase() == lower).firstOrNull;
+          id = (exact ?? search.items.first).browseId;
+        }
+      }
+    }
+
+    if (id.isEmpty) {
+      final page = await searchSongsPage(primaryName);
+      return ArtistProfile(
+        browseId: '',
+        name: primaryName,
+        thumbnailUrl: fallbackThumbnail,
+        topSongs: page.items,
+        songsContinuation: page.continuation,
+        usedSearchFallback: true,
+      );
+    }
+
+    const cc = ClientContext.webRemix;
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '${cc.baseUrl}/browse?prettyPrint=false',
+      data: cc.toPayload()..['browseId'] = id,
+      options: Options(headers: _headersFor(cc)),
+    );
+    final data = resp.data;
+    if (data == null) {
+      return ArtistProfile(
+        browseId: id,
+        name: primaryName,
+        thumbnailUrl: fallbackThumbnail,
+      );
+    }
+
+    final parsed = parseArtistProfile(
+      data,
+      browseId: id,
+      fallbackName: primaryName,
+      fallbackThumbnail: fallbackThumbnail,
+    );
+
+    if (parsed.songsBrowseId != null && parsed.songsBrowseId!.isNotEmpty) {
+      try {
+        final songsPage = await browseCollectionPage(
+          parsed.songsBrowseId!,
+          fallbackArtist: parsed.name,
+          fallbackThumbnail: parsed.thumbnailUrl,
+        );
+        if (songsPage.items.isNotEmpty) {
+          return ArtistProfile(
+            browseId: parsed.browseId,
+            name: parsed.name,
+            subtitle: parsed.subtitle,
+            description: parsed.description,
+            thumbnailUrl: parsed.thumbnailUrl,
+            topSongs: songsPage.items,
+            songsBrowseId: parsed.songsBrowseId,
+            songsContinuation: songsPage.continuation,
+            usedSearchFallback: false,
+            albums: parsed.albums,
+            relatedArtists: parsed.relatedArtists,
+          );
+        }
+      } catch (_) {}
+    }
+
+    if (parsed.topSongs.isEmpty && parsed.name.isNotEmpty) {
+      final fallbackPage = await searchSongsPage(parsed.name);
+      return ArtistProfile(
+        browseId: parsed.browseId,
+        name: parsed.name,
+        subtitle: parsed.subtitle,
+        description: parsed.description,
+        thumbnailUrl: parsed.thumbnailUrl,
+        topSongs: fallbackPage.items,
+        songsContinuation: fallbackPage.continuation,
+        usedSearchFallback: true,
+        albums: parsed.albums,
+        relatedArtists: parsed.relatedArtists,
+      );
+    }
+
+    return parsed;
+  }
+
+  static ArtistProfile parseArtistProfile(
+    Map<String, dynamic> root, {
+    required String browseId,
+    String fallbackName = '',
+    String fallbackThumbnail = '',
+  }) {
+    String name = '';
+    String subtitle = '';
+    String description = '';
+    String thumb = '';
+
+    void walkHeader(dynamic node) {
+      if (node is Map<String, dynamic>) {
+        for (final key in const [
+          'musicImmersiveHeaderRenderer',
+          'musicVisualHeaderRenderer',
+          'musicResponsiveHeaderRenderer',
+        ]) {
+          final h = node[key];
+          if (h is Map<String, dynamic>) {
+            if (name.isEmpty) {
+              final runs =
+                  (h['title']?['runs'] as List?)?.whereType<Map<String, dynamic>>() ?? const [];
+              name = runs.map((r) => (r['text'] as String?) ?? '').join().trim();
+            }
+            if (description.isEmpty) {
+              final runs = (h['description']?['runs'] as List?)
+                      ?.whereType<Map<String, dynamic>>() ??
+                  const [];
+              description = runs.map((r) => (r['text'] as String?) ?? '').join().trim();
+            }
+            if (subtitle.isEmpty) {
+              final mlRuns = (h['monthlyListenerCount']?['runs'] as List?)
+                  ?.whereType<Map<String, dynamic>>();
+              if (mlRuns != null && mlRuns.isNotEmpty) {
+                subtitle = mlRuns.map((r) => (r['text'] as String?) ?? '').join().trim();
+              } else {
+                final subBtn = h['subscriptionButton']?['subscribeButtonRenderer'];
+                final longRuns = (subBtn?['longSubscriberCountText']?['runs'] as List?)
+                    ?.whereType<Map<String, dynamic>>();
+                final shortRuns = (subBtn?['subscriberCountText']?['runs'] as List?)
+                    ?.whereType<Map<String, dynamic>>();
+                final picked = (longRuns != null && longRuns.isNotEmpty) ? longRuns : shortRuns;
+                if (picked != null && picked.isNotEmpty) {
+                  subtitle = picked.map((r) => (r['text'] as String?) ?? '').join().trim();
+                }
+              }
+            }
+            if (thumb.isEmpty) {
+              final thumbs = h['thumbnail']?['musicThumbnailRenderer']
+                  ?['thumbnail']?['thumbnails'] as List?;
+              if (thumbs != null && thumbs.isNotEmpty) {
+                final last = thumbs.last as Map<String, dynamic>?;
+                thumb = (last?['url'] as String?) ?? '';
+              }
+            }
+          }
+        }
+        for (final v in node.values) {
+          walkHeader(v);
+        }
+      } else if (node is List) {
+        for (final el in node) {
+          walkHeader(el);
+        }
+      }
+    }
+
+    walkHeader(root);
+    final resolvedName = name.isNotEmpty ? name : fallbackName;
+    final resolvedThumb = thumb.isNotEmpty ? thumb : fallbackThumbnail;
+
+    final topSongs = parseSearchSongs(root)
+        .map((t) => t.artists.isEmpty ? t.copyWith(artists: resolvedName) : t)
+        .toList();
+    final songsBrowseId = _extractArtistSongsBrowseId(root);
+
+    final albums = <BrowseEntity>[];
+    final related = <BrowseEntity>[];
+    final seenAlbums = <String>{};
+    final seenRelated = <String>{};
+
+    void walkTwoRow(dynamic node) {
+      if (node is Map<String, dynamic>) {
+        final item = node['musicTwoRowItemRenderer'];
+        if (item is Map<String, dynamic>) {
+          final ep = item['navigationEndpoint']?['browseEndpoint'] as Map<String, dynamic>?;
+          final bid = (ep?['browseId'] as String?) ?? '';
+          final pageType = ep?['browseEndpointContextSupportedConfigs']
+              ?['browseEndpointContextMusicConfig']?['pageType'] as String?;
+          final titleRuns =
+              (item['title']?['runs'] as List?)?.whereType<Map<String, dynamic>>() ?? const [];
+          final subRuns =
+              (item['subtitle']?['runs'] as List?)?.whereType<Map<String, dynamic>>() ?? const [];
+          final itemTitle = titleRuns.map((r) => (r['text'] as String?) ?? '').join().trim();
+          final itemSub = subRuns.map((r) => (r['text'] as String?) ?? '').join().trim();
+          String itemThumb = '';
+          final thumbs = item['thumbnailRenderer']?['musicThumbnailRenderer']
+              ?['thumbnail']?['thumbnails'] as List?;
+          if (thumbs != null && thumbs.isNotEmpty) {
+            final last = thumbs.last as Map<String, dynamic>?;
+            itemThumb = (last?['url'] as String?) ?? '';
+          }
+
+          if (bid.isNotEmpty && itemTitle.isNotEmpty) {
+            if (bid.startsWith('MPREb_') || pageType == 'MUSIC_PAGE_TYPE_ALBUM') {
+              if (seenAlbums.add(bid)) {
+                albums.add(BrowseEntity(
+                  browseId: bid,
+                  title: itemTitle,
+                  subtitle: itemSub,
+                  thumbnailUrl: itemThumb,
+                  kind: BrowseEntityKind.album,
+                ));
+              }
+            } else if ((bid.startsWith('UC') || pageType == 'MUSIC_PAGE_TYPE_ARTIST') &&
+                bid != browseId) {
+              if (seenRelated.add(bid)) {
+                related.add(BrowseEntity(
+                  browseId: bid,
+                  title: itemTitle,
+                  subtitle: itemSub,
+                  thumbnailUrl: itemThumb,
+                  kind: BrowseEntityKind.artist,
+                ));
+              }
+            }
+          }
+          return;
+        }
+        for (final v in node.values) {
+          walkTwoRow(v);
+        }
+      } else if (node is List) {
+        for (final el in node) {
+          walkTwoRow(el);
+        }
+      }
+    }
+
+    walkTwoRow(root);
+
+    return ArtistProfile(
+      browseId: browseId,
+      name: resolvedName,
+      subtitle: subtitle,
+      description: description,
+      thumbnailUrl: resolvedThumb,
+      topSongs: topSongs,
+      songsBrowseId: songsBrowseId,
+      albums: albums,
+      relatedArtists: related,
+    );
+  }
+
+  static TrackPage parseBrowseTracks(
+    Map<String, dynamic> root, {
+    String fallbackArtist = '',
+    String fallbackThumbnail = '',
+  }) {
+    String headerArtist = fallbackArtist;
+    String headerThumb = fallbackThumbnail;
+
+    void walkHeader(dynamic node) {
+      if (headerArtist.isNotEmpty && headerThumb.isNotEmpty) return;
+      if (node is Map<String, dynamic>) {
+        for (final key in const ['musicResponsiveHeaderRenderer', 'musicDetailHeaderRenderer']) {
+          final h = node[key];
+          if (h is Map<String, dynamic>) {
+            if (headerThumb.isEmpty) {
+              final thumbs = h['thumbnail']?['musicThumbnailRenderer']
+                      ?['thumbnail']?['thumbnails'] as List? ??
+                  h['thumbnail']?['croppedSquareThumbnailRenderer']
+                      ?['thumbnail']?['thumbnails'] as List?;
+              if (thumbs != null && thumbs.isNotEmpty) {
+                final last = thumbs.last as Map<String, dynamic>?;
+                headerThumb = (last?['url'] as String?) ?? '';
+              }
+            }
+            if (headerArtist.isEmpty) {
+              final runs = (h['straplineTextOne']?['runs'] as List?)
+                      ?.whereType<Map<String, dynamic>>() ??
+                  const [];
+              headerArtist = runs.map((r) => (r['text'] as String?) ?? '').join().trim();
+            }
+          }
+        }
+        for (final v in node.values) {
+          walkHeader(v);
+        }
+      } else if (node is List) {
+        for (final el in node) {
+          walkHeader(el);
+        }
+      }
+    }
+
+    walkHeader(root);
+    final raw = parseSearchSongs(root);
+    final filled = raw
+        .map((t) => t.copyWith(
+              artists: t.artists.isEmpty ? headerArtist : t.artists,
+              thumbnailUrl: t.thumbnailUrl.isEmpty ? headerThumb : t.thumbnailUrl,
+            ))
+        .toList();
+    return TrackPage(items: filled, continuation: extractContinuation(root));
+  }
+
+  /// Extracts the next-page continuation token from a YouTube Music response.
+  /// Explicitly ignores `reloadContinuationData` to avoid infinite reload loops.
+  static String? extractContinuation(Map<String, dynamic> root) {
+    String? walk(dynamic node) {
+      if (node is Map<String, dynamic>) {
+        for (final key in const ['nextContinuationData', 'nextRadioContinuationData']) {
+          final contData = node[key];
+          if (contData is Map<String, dynamic>) {
+            final token = contData['continuation'];
+            if (token is String && token.isNotEmpty) return token;
+          }
+        }
+        final itemRenderer = node['continuationItemRenderer'];
+        if (itemRenderer is Map<String, dynamic>) {
+          final endpoint = itemRenderer['continuationEndpoint'];
+          if (endpoint is Map<String, dynamic>) {
+            final cmd = endpoint['continuationCommand'];
+            if (cmd is Map<String, dynamic>) {
+              final token = cmd['token'];
+              if (token is String && token.isNotEmpty) return token;
+            }
+          }
+        }
+        final endpoint = node['continuationEndpoint'];
+        if (endpoint is Map<String, dynamic>) {
+          final cmd = endpoint['continuationCommand'];
+          if (cmd is Map<String, dynamic>) {
+            final token = cmd['token'];
+            if (token is String && token.isNotEmpty) return token;
+          }
+        }
+        for (final entry in node.entries) {
+          if (entry.key == 'reloadContinuationData') continue;
+          final found = walk(entry.value);
+          if (found != null) return found;
+        }
+      } else if (node is List) {
+        for (final el in node) {
+          final found = walk(el);
+          if (found != null) return found;
+        }
+      }
+      return null;
+    }
+
+    return walk(root);
+  }
+
+  static TrackPage parseSearchPage(Map<String, dynamic> root) {
+    return TrackPage(
+      items: parseSearchSongs(root),
+      continuation: extractContinuation(root),
+    );
+  }
+
+  static TrackPage parseUpNextPage(Map<String, dynamic> root) {
+    return TrackPage(
+      items: parseUpNextSongs(root),
+      continuation: extractContinuation(root),
+    );
   }
 
   Future<PlayerResponse> player(String videoId, ClientContext cc, {int sts = 0}) async {
@@ -284,6 +997,141 @@ class InnertubeClient {
       options: Options(headers: _headersFor(cc)),
     );
     return PlayerResponse.fromJson(resp.data ?? const {});
+  }
+
+  /// Best-effort YouTube Music channel subscribe/unsubscribe sync when authenticated.
+  Future<bool> setArtistSubscription(
+    String channelId, {
+    required bool subscribe,
+  }) async {
+    final id = channelId.trim();
+    if (!_auth.hasAuth || !id.startsWith('UC')) return false;
+    const cc = ClientContext.webRemix;
+    final action = subscribe ? 'subscribe' : 'unsubscribe';
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '${cc.baseUrl}/subscription/$action?prettyPrint=false',
+      data: cc.toPayload()..['channelIds'] = [id],
+      options: Options(headers: _headersFor(cc)),
+    );
+    return resp.statusCode == 200;
+  }
+
+  /// Fetches radio / Up Next queue tracks for a given YouTube Music [videoId].
+  Future<List<TrackItem>> getUpNext(String videoId) async {
+    return (await getUpNextPage(videoId)).items;
+  }
+
+  /// Fetches radio / Up Next queue tracks with optional remote [continuation] paging.
+  Future<TrackPage> getUpNextPage(String videoId, {String? continuation}) async {
+    const cc = ClientContext.webRemix;
+    if (continuation != null && continuation.isNotEmpty) {
+      final enc = Uri.encodeQueryComponent(continuation);
+      final body = cc.toPayload()
+        ..['continuation'] = continuation
+        ..['isAudioOnly'] = true;
+      final resp = await _dio.post<Map<String, dynamic>>(
+        '${cc.baseUrl}/next?prettyPrint=false&ctoken=$enc&continuation=$enc&type=next',
+        data: body,
+        options: Options(headers: _headersFor(cc)),
+      );
+      final data = resp.data;
+      if (data == null) return const TrackPage(items: []);
+      return parseUpNextPage(data);
+    }
+
+    final id = videoId.trim();
+    if (id.isEmpty) return const TrackPage(items: []);
+    final body = cc.toPayload()
+      ..['videoId'] = id
+      ..['playlistId'] = 'RDAMVM$id'
+      ..['isAudioOnly'] = true;
+
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '${cc.baseUrl}/next?prettyPrint=false',
+      data: body,
+      options: Options(headers: _headersFor(cc)),
+    );
+    final data = resp.data;
+    if (data == null) return const TrackPage(items: []);
+    return parseUpNextPage(data);
+  }
+
+  /// Parses nested YouTube Music `playlistPanelVideoRenderer` nodes into [TrackItem]s.
+  static List<TrackItem> parseUpNextSongs(Map<String, dynamic> root) {
+    final out = <TrackItem>[];
+    final seen = <String>{};
+
+    void walk(dynamic node) {
+      if (node is Map<String, dynamic>) {
+        final item = node['playlistPanelVideoRenderer'];
+        if (item is Map<String, dynamic>) {
+          final parsed = _parsePanelVideoRenderer(item);
+          if (parsed != null && seen.add(parsed.id)) {
+            out.add(parsed);
+          }
+          return;
+        }
+        for (final v in node.values) {
+          walk(v);
+        }
+      } else if (node is List) {
+        for (final el in node) {
+          walk(el);
+        }
+      }
+    }
+
+    walk(root);
+    return out;
+  }
+
+  static TrackItem? _parsePanelVideoRenderer(Map<String, dynamic> item) {
+    final videoId = (item['videoId'] as String?) ?? '';
+    if (videoId.isEmpty) return null;
+
+    final titleRuns = (item['title']?['runs'] as List?)?.whereType<Map<String, dynamic>>();
+    final title = (titleRuns?.firstOrNull?['text'] as String?) ?? '';
+    if (title.isEmpty) return null;
+
+    final artists = <String>[];
+    String artistId = '';
+    final byline = (item['shortBylineText']?['runs'] as List?) ??
+        (item['longBylineText']?['runs'] as List?) ??
+        const [];
+    for (final run in byline.whereType<Map<String, dynamic>>()) {
+      final txt = ((run['text'] as String?) ?? '').trim();
+      if (txt.isEmpty || txt == '•' || txt == '&' || txt == ',') continue;
+      if (_parseDurationMs(txt) > 0) continue;
+      final nav = run['navigationEndpoint'] as Map<String, dynamic>?;
+      final browseType = nav?['browseEndpoint']?['browseEndpointContextSupportedConfigs']
+          ?['browseEndpointContextMusicConfig']?['pageType'] as String?;
+      if (browseType == 'MUSIC_PAGE_TYPE_ARTIST' || artists.isEmpty) {
+        if (browseType == 'MUSIC_PAGE_TYPE_ARTIST' && artistId.isEmpty) {
+          artistId = (nav?['browseEndpoint']?['browseId'] as String?) ?? '';
+        }
+        artists.add(txt);
+      }
+    }
+
+    final lenRuns = (item['lengthText']?['runs'] as List?)?.whereType<Map<String, dynamic>>();
+    final lenText = (lenRuns?.firstOrNull?['text'] as String?) ?? '';
+    final durationMs = _parseDurationMs(lenText);
+
+    String thumbUrl = '';
+    final thumbs = item['thumbnail']?['thumbnails'] as List?;
+    if (thumbs != null && thumbs.isNotEmpty) {
+      final last = thumbs.last as Map<String, dynamic>?;
+      thumbUrl = (last?['url'] as String?) ?? '';
+    }
+
+    return TrackItem(
+      id: videoId,
+      title: title,
+      artists: artists.join(', '),
+      artistId: artistId,
+      durationMs: durationMs,
+      thumbnailUrl: thumbUrl,
+    );
   }
 
   /// Parses nested YouTube Music `musicResponsiveListItemRenderer` nodes into [TrackItem]s.
@@ -329,6 +1177,7 @@ class InnertubeClient {
     final flexCols = (item['flexColumns'] as List?) ?? const [];
     String title = '';
     final artists = <String>[];
+    String artistId = '';
     int durationMs = 0;
 
     if (flexCols.isNotEmpty) {
@@ -352,6 +1201,9 @@ class InnertubeClient {
             ?['browseEndpointContextMusicConfig']?['pageType'] as String?;
         if (browseType == 'MUSIC_PAGE_TYPE_ARTIST' || artists.isEmpty) {
           if (txt != 'Song' && txt != 'Video') {
+            if (browseType == 'MUSIC_PAGE_TYPE_ARTIST' && artistId.isEmpty) {
+              artistId = (nav?['browseEndpoint']?['browseId'] as String?) ?? '';
+            }
             artists.add(txt);
           }
         }
@@ -371,6 +1223,7 @@ class InnertubeClient {
       id: videoId,
       title: title,
       artists: artists.join(', '),
+      artistId: artistId,
       durationMs: durationMs,
       thumbnailUrl: thumbUrl,
     );
